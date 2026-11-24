@@ -319,6 +319,19 @@ dl.kv.work dd{font-variant-numeric:tabular-nums;font-weight:500}
 .stamp{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:99px;
   padding:3px 10px;font-size:11.5px;color:var(--ink-3);margin-bottom:10px}
 .stamp b{color:var(--ink-2);font-weight:600}
+.refreshBtn{display:inline-flex;align-items:center;gap:6px;margin-left:6px;background:#fff;
+  border:1px solid var(--line);border-radius:99px;padding:5px 12px;font:inherit;font-size:12px;
+  font-weight:600;color:var(--ink-2);cursor:pointer;min-height:30px}
+.refreshBtn:hover{border-color:var(--ink-3)}
+.refreshBtn[disabled]{opacity:.6;cursor:default}
+.refreshBtn .ri{display:inline-block;font-size:14px;line-height:1}
+.refreshBtn.busy .ri{animation:spin 0.9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.refreshBtn.busy .ri{animation:none}}
+.refreshMsg{font-size:12px;color:var(--ink-3);margin:6px 0 0;min-height:0}
+.refreshMsg:empty{display:none}
+.row .yld{font-size:11px;color:var(--ink-2);font-variant-numeric:tabular-nums;margin-top:2px}
+.rentNote{font-size:12px;color:var(--ink-3);line-height:1.45;margin-top:8px}
 </style>
 </head>
 <body>
@@ -326,9 +339,11 @@ dl.kv.work dd{font-variant-numeric:tabular-nums;font-weight:500}
 
   <header class="top">
     <div class="title">
-      <span class="stamp">Data as at <b id="asAt">7 November 2026</b> &middot; refreshes weekly</span>
+      <span class="stamp">Data as at <b id="asAt">23 November 2026</b> &middot; refreshes weekly</span>
+      <button type="button" class="refreshBtn" id="refreshBtn" aria-describedby="refreshMsg"><span class="ri" aria-hidden="true">&#8635;</span><span id="refreshLab">Check for new data</span></button>
+      <div class="refreshMsg" id="refreshMsg" role="status" aria-live="polite"></div>
       <h1>London Short-Lease Auction Lots</h1>
-      <p>2+ bedrooms &middot; guide price under &pound;300,000 &middot; lease under 130 years &middot; three catalogues, November 2026</p>
+      <p>2+ bedrooms &middot; guide price under &pound;300,000 &middot; lease under 130 years &middot; Auction House London, Savills and McHugh catalogues, November–December 2026</p>
     </div>
     <div class="stats">
       <div class="stat"><div class="n" id="sCount">0</div><div class="l">Shown</div></div>
@@ -336,6 +351,7 @@ dl.kv.work dd{font-variant-numeric:tabular-nums;font-weight:500}
       <div class="stat"><div class="n" id="sLease">&mdash;</div><div class="l">Median lease</div></div>
       <div class="stat"><div class="n" id="sWalk">&mdash;</div><div class="l">Median walk</div></div>
       <div class="stat"><div class="n" id="sMargin">&mdash;</div><div class="l">Median margin</div></div>
+      <div class="stat"><div class="n" id="sYield">&mdash;</div><div class="l">Median gross yield</div></div>
     </div>
   </header>
 
@@ -447,6 +463,7 @@ dl.kv.work dd{font-variant-numeric:tabular-nums;font-weight:500}
           <label style="font-size:12px;color:var(--ink-3)">Sort
             <select id="sort" style="margin-left:6px;font:inherit;font-size:12px;border:1px solid var(--line);border-radius:6px;padding:3px 6px;background:#fff;color:var(--ink)">
               <option value="margin">Implied margin, best first</option>
+              <option value="yield">Gross rental yield, highest first</option>
               <option value="allin">All-in cost, lowest first</option>
               <option value="lease">Lease, shortest first</option>
               <option value="leaseD">Lease, longest first</option>
@@ -510,75 +527,79 @@ dl.kv.work dd{font-variant-numeric:tabular-nums;font-weight:500}
    STN: lot -> [ {n:name, d:metres, m:"TON..", l:"Line/Line"} , ... ]
         mode codes: T tube, O overground, N national rail, D DLR, E Elizabeth
    ===================================================================== */
-const AS_AT = "7 November 2026";
+const AS_AT = "23 November 2026";
 
 const HOUSES = {
-  AHL:{name:"Auction House London", date:"11–12 Nov 2026", order:1,
+  AHL:{name:"Auction House London", date:"25 Nov 2026",     order:3,
        base:"https://auctionhouselondon.co.uk/lot/"},
-  BM :{name:"Barnard Marcus",       date:"17 Nov 2026",        order:2,
-       base:"https://www.barnardmarcusauctions.co.uk/auctions/17-november-2026/"},
-  SAV:{name:"Savills",              date:"24–25 Nov 2026", order:3,
-       base:"https://auctions.savills.co.uk"}
+  BM :{name:"Barnard Marcus",       date:"15 Dec 2026",     order:5,
+       base:"https://www.barnardmarcusauctions.co.uk/auctions/15-december-2026/"},
+  SAV:{name:"Savills",              date:"24–25 Nov 2026", order:2,
+       base:"https://auctions.savills.co.uk"},
+  MCH:{name:"McHugh & Co",          date:"2 Dec 2026",      order:4,
+       base:"https://www.mchughandco.com/lot/details/"}
 };
 
 const RAW = [
- ["AHL","14","6 Cranleigh Close","Penge","SE20 8TW",3,90000,"£90,000+",28,51.40869,-0.06638,"6-cranleigh-close-penge-london-se20-8tw-373529",""],
- ["AHL","122","Flat 12 Hedley Court, Putney Hill","Putney","SW15 3NS",3,130000,"£130,000+",32,51.45184,-0.22078,"flat-12-hedley-court-putney-hill-london-sw15-3ns-374156",""],
- ["AHL","24","37 Cowper Road","Wimbledon","SW19 1AA",2,180000,"£180,000+",44,51.42163,-0.18619,"37-cowper-road-wimbledon-london-sw19-1aa-373147",""],
- ["AHL","67","14A Glebe Road","Finchley","N3 2AX",2,185000,"£185,000+",46,51.60138,-0.17520,"14a-glebe-road-finchley-london-n3-2ax-373880",""],
- ["AHL","30","33 Manor Court, York Way","Whetstone","N20 0DR",2,120000,"£120,000+",47,51.62394,-0.15834,"33-manor-court-york-way-whetstone-london-n20-0dr-374123",""],
- ["AHL","152","24 Pitfield Crescent","Thamesmead","SE28 8RG",2,150000,"£150,000+",61,51.50109,0.10627,"24-pitfield-crescent-thamesmead-london-se28-8rg-368457",""],
- ["AHL","84","325B Dersingham Avenue","Manor Park","E12 6JX",2,175000,"£175,000+",78,51.54663,0.06313,"325b-dersingham-avenue-manor-park-london-e12-6jx-373079",""],
- ["AHL","90A","Flat 64 Rivers Apartments, Cannon Road","Tottenham","N17 8FE",2,245000,"£245,000+",87,51.60843,-0.06999,"flat-64-rivers-apartments-cannon-road-tottenham-london-n17-8fe-366180",""],
- ["AHL","97","72 Ibsley Gardens","Wandsworth","SW15 4JW",4,290000,"£290,000+",94,51.44653,-0.24261,"72-ibsley-gardens-wandsworth-london-sw15-4jw-372530",""],
- ["AHL","98","24 Timsbury Walk","Wandsworth","SW15 4LN",3,290000,"£290,000+",100,51.44633,-0.23990,"24-timsbury-walk-wandsworth-london-sw15-4ln-372529",""],
- ["AHL","7A","Flat 11 Winchester Court, 242 Billet Road","Walthamstow","E17 5HE",2,130000,"£130,000+",98,51.59972,-0.03197,"flat-11-winchester-court-242-billet-road-walthamstow-london-e17-5he-375146",""],
- ["AHL","128","Flat 15 Cobden Court, Byron Close","Greenwich","SE28 8AG",2,130000,"£130,000–£150,000",101,51.50158,0.11942,"flat-15-cobden-court-byron-close-greenwich-london-se28-8ag-373248",""],
- ["AHL","107","Apartment 9 Block D, 32 Hornsey Road","Islington","N7 7AT",2,240000,"£240,000+",102,51.55342,-0.11101,"apartment-9-block-d-32-hornsey-road-islington-london-n7-7at-370410",""],
- ["AHL","25A","Flat 16 Westchester Court, Westchester Drive","Hendon","NW4 1RB",2,275000,"£275,000+",129,51.59399,-0.21514,"flat-16-westchester-court-westchester-drive-hendon-london-nw4-1rb-368645","Catalogue lists this as two/three bedrooms."],
- ["BM","186","12 Henley Lodge, Tennison Road","South Norwood","SE25 5RP",2,135000,"£135,000",33,51.39621,-0.08168,"732143",""],
- ["BM","185","48A Ashford Road","Cricklewood","NW2 6TT",2,230000,"£230,000",55,51.55704,-0.21832,"732099",""],
- ["BM","172","Flat B, 22 Longton Avenue","Sydenham","SE26 6QZ",2,170000,"£170,000",81,51.42801,-0.06782,"732476",""],
- ["BM","183","72 Boundfield Road","Catford","SE6 1PF",2,210000,"£210,000",88,51.43514,0.00426,"731262",""],
- ["BM","027","Flat B, 69 Wrottesley Road","Woolwich","SE18 3EW",2,195000,"£195,000",null,51.48011,0.07290,"733187","Leasehold, but the term is not published on the lot page — it is in the legal pack only."],
- ["BM","028","Basement / Ground Floor Flat, 157 Ham Park Road","Forest Gate","E7 9LE",2,275000,"£275,000",null,51.54172,0.01861,"734244","Leasehold, but the term is not published on the lot page — it is in the legal pack only."],
- ["BM","042","Flat B, 1 Tuscan Road","Plumstead","SE18 1SY",2,195000,"£195,000",null,51.48358,0.08543,"732200","Leasehold, but the term is not published on the lot page — it is in the legal pack only."],
- ["BM","178","Flat 31 Pallant House, Tabard Street","Borough","SE1 4YD",2,255000,"£255,000",null,51.49635,-0.08790,"733482","Leasehold, but the term is not published on the lot page — it is in the legal pack only."],
- ["SAV","613","68 Brookdale Road","Catford","SE6 4JR",2,100000,"£100,000",28,51.44739,-0.02072,"/auctions/24--25-november-2026-246/68-brookdale-road-catford-london-se6-4jr-26100","99-year lease from 29 September 1955. Appears to be tenanted rather than vacant — check the tenancy before modelling."],
- ["SAV","607","48 Harton Road","Edmonton","N9 0SG",2,130000,"£130,000",58,51.62581,-0.05283,"/auctions/24--25-november-2026-246/48-harton-road-edmonton-london-n9-0sg-26087","99-year lease from 25 December 1985."],
- ["SAV","532","13 Birkbeck Avenue","Acton","W3 6HX",2,230000,"£230,000",61,51.51437,-0.26753,"/auctions/24--25-november-2026-246/13-birkbeck-avenue-acton-london-w3-6hx-26268","99-year lease from 25 March 1988."],
- ["SAV","523","59 Croydon House, Gloucester Road","Tottenham","N17 6LL",3,140000,"£140,000",104,51.59346,-0.08358,"/auctions/24--25-november-2026-246/59-croydon-house-gloucester-road-tottenham-london-n17-6ll-25814","125-year lease from 28 March 2005. Split-level."]
+ ["AHL","3","18 Acton Town Hall Apartments, Winchester Street","Acton","W3 8UH",2,295000,"£295,000+",117,51.506243,-0.267812,"18-acton-town-hall-apartments-winchester-street-acton-london-w3-8uh-376113","125-year lease from 1 January 2019; the listing states approximately 117 years unexpired. The auctioneer publishes no bedroom count — the accommodation is a reception room with open-plan kitchen plus two rooms, one en-suite, so two bedrooms is inferred rather than stated. New to the page this week."],
+ ["AHL","7","8 Royle Close","Romford","RM2 5PS",2,90000,"£90,000+",46,51.57539,0.20087,"8-royle-close-romford-essex-rm2-5ps-377662","99-year lease from 29 September 1974; the catalogue states approximately 46 years unexpired. First-floor flat in a purpose-built block."],
+ ["AHL","8","Flat 82 Hewetts Quay, 26-32 Abbey Road","Barking","IG11 7BF",2,100000,"£100,000+",100,51.53281,0.07473,"flat-82-hewetts-quay-26-32-abbey-road-barking-essex-ig11-7bf-377629","125-year lease from 1 September 2002. Two bedrooms, one en-suite."],
+ ["AHL","9","76 Shell Road","Lewisham","SE13 7TY",2,180000,"£180,000+",87,51.46375,-0.02156,"76-shell-road-lewisham-london-se13-7ty-377249","125-year lease from 19 June 1989. Two-bedroom split-level flat."],
+ ["AHL","34","69 Woodstock Way","Mitcham","CR4 1BF",2,170000,"£170,000+",82,51.40958,-0.14529,"69-woodstock-way-mitcham-surrey-cr4-1bf-378101","125-year lease from 24 June 1984. Two-bedroom maisonette."],
+ ["AHL","50","113 Everton Drive","Stanmore","HA7 1EB",2,100000,"£100,000+",27,51.59488,-0.28978,"113-everton-drive-stanmore-middlesex-ha7-1eb-378950","99-year lease from 25 March 1965. Vacant first-floor maisonette needing modernisation."],
+ ["SAV","1","90B Fairview Road","South Tottenham","N15 6TP",2,295000,"£295,000",103,51.57869,-0.06965,"/auctions/24--25-november-2026-246/90b-fairview-road-south-tottenham-n15-6tp-26017","125-year lease from 1 April 2005. Vacant. Savills has renumbered this catalogue — this lot was numbered 550 last week."],
+ ["SAV","5","9 Bullen Court, New North Road","Hainault","IG6 2UY",2,110000,"£110,000",44,51.60395,0.09264,"/auctions/24--25-november-2026-246/9-bullen-court-new-north-road-hainault-ig6-2uy-26134","99-year lease from 29 September 1971. Vacant. Previously lot 609."],
+ ["SAV","S9","59 Croydon House, Gloucester Road","Tottenham","N17 6LL",3,140000,"£140,000",103,51.59346,-0.08358,"/auctions/24--25-november-2026-246/59-croydon-house-gloucester-road-tottenham-london-n17-6ll-25814","This is Savills lot 9. It is shown as S9 here only because Auction House London also has a lot 9 in this week’s refresh and the page keys its data by lot number. 125-year lease from 28 March 2005. Split-level. Previously lot 523."],
+ ["SAV","27","68 Brookdale Road","Catford","SE6 4JR",2,100000,"£100,000",28,51.44739,-0.02072,"/auctions/24--25-november-2026-246/68-brookdale-road-catford-london-se6-4jr-26100","99-year lease from 29 September 1955. Appears to be tenanted rather than vacant — check the tenancy before modelling. Previously lot 613."],
+ ["SAV","40","10 Copland Road","Wembley","HA0 4YH",2,220000,"£220,000",109,51.55090,-0.29701,"/auctions/24--25-november-2026-246/10-copland-road-wembley-ha0-4yh-26020","Tenure field reads “Leasehold 109 years left remaining” — no start date is published. Two-bedroom first-floor purpose-built flat."],
+ ["SAV","41","Flat 1 Bethany Lodge, 1 Devonshire Road","Bexleyheath","DA6 8DL",2,185000,"£185,000",104,51.45721,0.13449,"/auctions/24--25-november-2026-246/flat-1-bethany-lodge-1-devonshire-road-bexleyheath-da6-8dl-25819","125-year lease from 25 December 2005. Vacant. Previously lot 546."],
+ ["SAV","42","Flat 2 Bethany Lodge, 1 Devonshire Road","Bexleyheath","DA6 8DL",2,185000,"£185,000",104,51.45721,0.13449,"/auctions/24--25-november-2026-246/flat-2-bethany-lodge-1-devonshire-road-bexleyheath-da6-8dl-25820","125-year lease from 25 December 2005. Vacant. Same building as lot 41, so the two pins coincide. Previously lot 547."],
+ ["SAV","64","48 Harton Road","Edmonton","N9 0SG",2,130000,"£130,000",58,51.62581,-0.05283,"/auctions/24--25-november-2026-246/48-harton-road-edmonton-london-n9-0sg-26087","99-year lease from 25 December 1985. Previously lot 607."],
+ ["SAV","75","11 Wordsworth Avenue","Greenford","UB6 9AA",2,230000,"£230,000",106,51.53424,-0.34922,"/auctions/24--25-november-2026-246/11-wordsworth-avenue-greenford-middlesex-ub6-9aa-25791","120-year lease from 29 September 2012. Vacant. Previously lot 600."],
+ ["SAV","86","8 Wales Avenue","Carshalton","SM5 3QN",2,230000,"£230,000",50,51.36144,-0.17085,"/auctions/24--25-november-2026-246/8-wales-avenue-carshalton-sm5-3qn-25748","99-year lease from 25 March 1978. Ground-floor two-bedroom flat."],
+ ["SAV","108","Flat 22 Selwyn Court, Blackheath Village","Blackheath","SE3 9SZ",2,220000,"£220,000",50,51.46503,0.00884,"/auctions/24--25-november-2026-246/flat-22-selwyn-court-blackheath-village-london-se3-9sz-26245","99-year lease from 1 January 1977; the lot page states approximately 50 years left."],
+ ["SAV","127","38 Busbridge House","Poplar","E14 6LA",2,190000,"£190,000",null,51.51573,-0.01991,"/auctions/24--25-november-2026-246/38-busbridge-house-poplar-london-e14-6la-25705","Tenure is published only as “Leasehold” with no term — it is in the legal pack. Ninth-floor flat in a purpose-built block. The guide has been raised from £170,000 to £190,000 since the last refresh."],
+ ["SAV","172","13 Birkbeck Avenue","Acton","W3 6HX",2,230000,"£230,000",60,51.51437,-0.26753,"/auctions/24--25-november-2026-246/13-birkbeck-avenue-acton-london-w3-6hx-26268","99-year lease from 25 March 1988. A lease extension to 125 years was provisionally agreed at £66,000–£70,000, not yet confirmed. Previously lot 532."],
+ ["MCH","13","Ground Floor Flat, 48 Coverton Road","Tooting","SW17 0QL",2,175000,"£175,000+",63,51.42733,-0.17042,"af91bb1c-e13f-4c28-b79d-9a13586d72fc","99-year lease from 25 March 1991. The Lease Duration field says 63 years unexpired while the description says about 64. The guide has been cut from £190,000 to £175,000 since the last refresh. McHugh now publishes lot numbers, so our own MC2 reference has been replaced by the real one."],
+ ["MCH","20","32(A) Gloucester Road","Tottenham","N17 6DH",2,275000,"£275,000+",104,51.59004,-0.08172,"4967c8bd-6fa0-4bf6-802e-c328b2ed7792","144-year lease from 25 December 1986."],
+ ["MCH","50D","15 Black Horse Parade, High Road","Eastcote","HA5 2EN",2,70000,"£70,000+",37,51.58471,-0.40629,"81f16e2e-c59d-4b25-a470-2461f13eafeb","99-year lease from 25 December 1965. Self-contained second-floor flat in a purpose-built block, with a garage."],
+ ["MCH","19","1369(B) & 1369(C) London Road","Norbury","SW16 4BE",4,265000,"£265,000+",125,51.407693,-0.121824,"ee147478-bcb1-4888-bf3e-342b21138fcd","Lease Duration reads “125 years (125 years unexpired)”, so the term has only just been granted. Two self-contained two-bedroom flats sold as a single lot, four bedrooms in total. New to the page this week."],
+ ["MCH","35B","Flat 20 Westchester Court, Westchester Drive","Hendon","NW4 1RB",2,120000,"£120,000+",39,51.593985,-0.21514,"19966157-87e0-4f05-b9e0-dede36080aee","99-year lease from 29 September 1967; the Lease Duration field states 39 years unexpired. New to the page this week."],
+ ["MCH","60B","Flat 12 Hedley Court, Putney Hill","Putney","SW15 3NS",3,150000,"£150,000+",32,51.451835,-0.220778,"d2016b12-d272-4f48-802a-0f5206d44e89","Lease Duration reads “99 years (32 years unexpired)”. Fourth-floor flat with a garage, sold with vacant possession. New to the page this week."],
+ ["MCH","65","40(B) Hyde Park Avenue","Winchmore Hill","N21 2PP",3,240000,"£240,000+",86,51.62939,-0.08601,"57174287-af55-4ac7-871f-e576a58e3577","125-year lease from 1 April 1988. Vacant, needs modernising. McHugh now publishes lot numbers, so our own MC1 reference has been replaced by the real one."],
+ ["MCH","70","80 Flintmill Crescent","Blackheath","SE3 8LY",2,125000,"£125,000+",94,51.46501,0.04523,"68164ae2-59f0-48bb-ada6-cf0a2f8528c5","125-year lease from 15 January 1996."]
 ];
 
 /* Nearest stations. Where one physical station serves several modes the
    TfL API returns it once per mode, so those are merged into one entry. */
 const STN = {
- "14" :[{n:"Anerley",d:462,m:"NO",l:"Southern, Windrush"},{n:"Birkbeck",d:846,m:"N",l:"Southern"}],
- "122":[{n:"East Putney",d:1106,m:"T",l:"District"},{n:"Southfields",d:1140,m:"T",l:"District"}],
- "24" :[{n:"Haydons Road",d:532,m:"N",l:"Thameslink"},{n:"Colliers Wood",d:634,m:"T",l:"Northern"}],
- "67" :[{n:"Finchley Central",d:1212,m:"T",l:"Northern"},{n:"West Finchley",d:1316,m:"T",l:"Northern"}],
- "30" :[{n:"New Southgate",d:1431,m:"N",l:"Great Northern, Thameslink"},{n:"Totteridge & Whetstone",d:1692,m:"T",l:"Northern"}],
- "152":[{n:"Abbey Wood",d:1504,m:"EN",l:"Elizabeth line, Southeastern, Thameslink"}],
- "84" :[{n:"East Ham",d:1133,m:"T",l:"District, Hammersmith & City"},{n:"Woodgrange Park",d:1336,m:"O",l:"Suffragette"}],
- "90A":[{n:"White Hart Lane",d:355,m:"ON",l:"Greater Anglia, Weaver"},{n:"Silver Street",d:754,m:"ON",l:"Greater Anglia, Weaver"}],
- "97" :[{n:"Barnes",d:2347,m:"N",l:"South Western Railway"},{n:"Putney",d:2456,m:"N",l:"South Western Railway"}],
- "98" :[{n:"Southfields",d:2250,m:"T",l:"District"},{n:"Putney",d:2311,m:"N",l:"South Western Railway"}],
- "7A" :[{n:"Blackhorse Road",d:1517,m:"TO",l:"Victoria, Suffragette"}],
- "128":[{n:"Abbey Wood",d:1091,m:"EN",l:"Elizabeth line, Southeastern, Thameslink"}],
- "107":[{n:"Holloway Road",d:159,m:"T",l:"Piccadilly"},{n:"Drayton Park",d:381,m:"N",l:"Great Northern"}],
- "25A":[{n:"Hendon Central",d:1338,m:"T",l:"Northern"},{n:"Mill Hill East",d:1730,m:"T",l:"Northern"}],
- "186":[{n:"Norwood Junction",d:417,m:"NO",l:"Southeastern, Southern, Thameslink, Windrush"},{n:"Selhurst",d:680,m:"N",l:"Southern"}],
- "185":[{n:"Cricklewood",d:402,m:"N",l:"Thameslink"},{n:"Willesden Green",d:908,m:"T",l:"Jubilee, Metropolitan"}],
- "172":[{n:"Sydenham",d:889,m:"NO",l:"Southern, Windrush"},{n:"Sydenham Hill",d:1064,m:"N",l:"Southeastern"}],
- "183":[{n:"Grove Park",d:1313,m:"N",l:"Southeastern"},{n:"Bellingham",d:1635,m:"N",l:"Southeastern, Thameslink"}],
- "027":[{n:"Woolwich Arsenal",d:1120,m:"ND",l:"Southeastern, Thameslink, DLR"}],
- "028":[{n:"Maryland",d:1015,m:"E",l:"Elizabeth line"},{n:"Forest Gate",d:1036,m:"E",l:"Elizabeth line"}],
- "042":[{n:"Plumstead",d:758,m:"N",l:"Southeastern, Thameslink"},{n:"Woolwich Arsenal",d:1338,m:"N",l:"Southeastern, Thameslink"}],
- "178":[{n:"Borough",d:728,m:"T",l:"Northern"},{n:"Elephant & Castle",d:841,m:"N",l:"Southeastern, Thameslink"}],
- "613":[{n:"Catford Bridge",d:417,m:"N",l:"Southeastern"},{n:"Catford",d:525,m:"N",l:"Southeastern, Thameslink"}],
- "607":[{n:"Edmonton Green",d:630,m:"NO",l:"Greater Anglia, Weaver"},{n:"Silver Street",d:1558,m:"NO",l:"Greater Anglia, Weaver"}],
- "532":[{n:"Acton Main Line",d:354,m:"EN",l:"Elizabeth line, Great Western Railway"},{n:"Acton Central",d:651,m:"O",l:"Mildmay"}],
- "523":[{n:"Bruce Grove",d:914,m:"ON",l:"Greater Anglia, Weaver"},{n:"Seven Sisters",d:1295,m:"T",l:"Victoria"}]
+ "3"  :[{n:"Acton Central",d:411,m:"O",l:"Mildmay"},{n:"South Acton",d:735,m:"O",l:"Mildmay"}],
+ "19" :[{n:"Norbury",d:499,m:"N",l:"Southern"},{n:"Streatham Common",d:1670,m:"N",l:"Southern"}],
+ "35B":[{n:"Hendon Central",d:1338,m:"T",l:"Northern"},{n:"Mill Hill East",d:1730,m:"T",l:"Northern"}],
+ "60B":[{n:"East Putney",d:1106,m:"T",l:"District"},{n:"Southfields",d:1140,m:"T",l:"District"}],
+ "7"  :[{n:"Gidea Park",d:872,m:"EN",l:"Elizabeth line, Greater Anglia"},{n:"Romford",d:1160,m:"EON",l:"Elizabeth line, Greater Anglia, Liberty"}],
+ "8"  :[{n:"Barking",d:950,m:"TON",l:"District, Hammersmith & City, c2c, Suffragette"},{n:"East Ham",d:1758,m:"T",l:"District, Hammersmith & City"}],
+ "9"  :[{n:"Lewisham",d:569,m:"ND",l:"Southeastern, Thameslink, DLR"},{n:"St Johns",d:721,m:"N",l:"Southeastern"}],
+ "34" :[{n:"Mitcham Eastfields",d:684,m:"N",l:"Southern, Thameslink"},{n:"Streatham Common",d:1250,m:"N",l:"Southern"}],
+ "50" :[{n:"Queensbury",d:193,m:"T",l:"Jubilee"},{n:"Kingsbury",d:1240,m:"T",l:"Jubilee"}],
+ "1"  :[{n:"South Tottenham",d:340,m:"O",l:"Suffragette"},{n:"Seven Sisters",d:643,m:"TON",l:"Victoria, Greater Anglia, Weaver"}],
+ "5"  :[{n:"Hainault",d:126,m:"T",l:"Central"},{n:"Fairlop",d:824,m:"T",l:"Central"}],
+ "S9" :[{n:"Bruce Grove",d:914,m:"ON",l:"Greater Anglia, Weaver"},{n:"Seven Sisters",d:1295,m:"T",l:"Victoria"}],
+ "27" :[{n:"Catford Bridge",d:417,m:"N",l:"Southeastern"},{n:"Catford",d:525,m:"N",l:"Southeastern, Thameslink"}],
+ "40" :[{n:"Wembley Central",d:257,m:"TON",l:"Bakerloo, Lioness, Southern"},{n:"Wembley Stadium",d:929,m:"N",l:"Chiltern Railways"}],
+ "41" :[{n:"Bexleyheath",d:724,m:"N",l:"Southeastern, Thameslink"},{n:"Barnehurst",d:1987,m:"N",l:"Southeastern, Thameslink"}],
+ "42" :[{n:"Bexleyheath",d:724,m:"N",l:"Southeastern, Thameslink"},{n:"Barnehurst",d:1987,m:"N",l:"Southeastern, Thameslink"}],
+ "64" :[{n:"Edmonton Green",d:630,m:"NO",l:"Greater Anglia, Weaver"},{n:"Silver Street",d:1558,m:"NO",l:"Greater Anglia, Weaver"}],
+ "75" :[{n:"South Greenford",d:852,m:"N",l:"Great Western Railway"},{n:"Greenford",d:953,m:"TN",l:"Central, Great Western Railway"}],
+ "86" :[{n:"Carshalton Beeches",d:400,m:"N",l:"Southern"},{n:"Carshalton",d:867,m:"N",l:"Southern, Thameslink"}],
+ "108":[{n:"Blackheath",d:107,m:"N",l:"Southeastern, Thameslink"},{n:"Kidbrooke",d:1389,m:"N",l:"Southeastern"}],
+ "127":[{n:"Langdon Park",d:336,m:"D",l:"DLR"},{n:"All Saints",d:603,m:"D",l:"DLR"}],
+ "172":[{n:"Acton Main Line",d:354,m:"EN",l:"Elizabeth line, Great Western Railway"},{n:"Acton Central",d:651,m:"O",l:"Mildmay"}],
+ "13" :[{n:"Tooting Broadway",d:133,m:"T",l:"Northern"},{n:"Tooting",d:1000,m:"N",l:"Thameslink"}],
+ "20" :[{n:"Bruce Grove",d:887,m:"ON",l:"Greater Anglia, Weaver"},{n:"Seven Sisters",d:943,m:"TON",l:"Victoria, Greater Anglia, Weaver"}],
+ "50D":[{n:"Eastcote",d:1025,m:"T",l:"Metropolitan, Piccadilly"},{n:"Ruislip Manor",d:1295,m:"T",l:"Metropolitan, Piccadilly"}],
+ "65" :[{n:"Winchmore Hill",d:1167,m:"N",l:"Great Northern, Thameslink"},{n:"Grange Park",d:1705,m:"N",l:"Great Northern"}],
+ "70" :[{n:"Eltham",d:1163,m:"N",l:"Southeastern, Thameslink"},{n:"Kidbrooke",d:1255,m:"N",l:"Southeastern"}]
 };
 
 const MODE = {T:{k:"T",lab:"Tube"},O:{k:"O",lab:"Overground"},N:{k:"N",lab:"Rail"},
@@ -594,6 +615,7 @@ const P = RAW.map((r,i)=>{
     priceN:r[6], price:r[7], yrs:r[8], lat:r[9], lon:r[10],
     url: r[0]==="SAV" ? HOUSES.SAV.base + r[11]
        : r[0]==="BM"  ? HOUSES.BM.base  + r[11] + "/"
+       : r[0]==="MCH" ? HOUSES.MCH.base + r[11]
        :                HOUSES.AHL.base + r[11],
     note:r[12],
     stns,
@@ -676,11 +698,11 @@ const DIST_MEDIAN = {
 };
 
 const LOT_DIST = {
-  "14":"SE20","122":"SW15","24":"SW19","67":"N3","30":"N20","152":"SE28",
-  "84":"E12","90A":"N17","97":"SW15","98":"SW15","7A":"E17","128":"SE28",
-  "107":"N7","25A":"NW4","186":"SE25","185":"NW2","172":"SE26","183":"SE6",
-  "027":"SE18","028":"E7","042":"SE18","178":"SE1","613":"SE6","607":"N9",
-  "532":"W3","523":"N17"
+  "3":"W3","7":"RM2","8":"IG11","9":"SE13","34":"CR4","50":"HA7",
+  "1":"N15","5":"IG6","S9":"N17","27":"SE6","40":"HA0","41":"DA6","42":"DA6",
+  "64":"N9","75":"UB6","86":"SM5","108":"SE3","127":"E14","172":"W3",
+  "13":"SW17","19":"SW16","20":"N17","35B":"NW4","50D":"HA5","60B":"SW15",
+  "65":"N21","70":"SE3"
 };
 
 /* District medians are all-property-type, so a district full of terraced
@@ -697,12 +719,13 @@ function districtRatio(p){
 
 /* Billing borough for each lot, from its postcode (postcodes.io). */
 const LOT_BORO = {
-  "14":"Bromley","122":"Wandsworth","24":"Merton","67":"Barnet","30":"Barnet",
-  "152":"Greenwich","84":"Newham","90A":"Haringey","97":"Wandsworth",
-  "98":"Wandsworth","7A":"Waltham Forest","128":"Greenwich","107":"Islington",
-  "25A":"Barnet","186":"Croydon","185":"Brent","172":"Lewisham","183":"Lewisham",
-  "027":"Greenwich","028":"Newham","042":"Greenwich","178":"Southwark",
-  "613":"Lewisham","607":"Enfield","532":"Ealing","523":"Haringey"
+  "3":"Ealing","7":"Havering","8":"Barking and Dagenham","9":"Lewisham","34":"Merton",
+  "50":"Harrow",
+  "1":"Haringey","5":"Redbridge","S9":"Haringey","27":"Lewisham","40":"Brent",
+  "41":"Bexley","42":"Bexley","64":"Enfield","75":"Ealing","86":"Sutton",
+  "108":"Lewisham","127":"Tower Hamlets","172":"Ealing",
+  "13":"Wandsworth","19":"Croydon","20":"Haringey","35B":"Barnet","50D":"Hillingdon",
+  "60B":"Wandsworth","65":"Enfield","70":"Greenwich"
 };
 
 /* Relativity — the existing short lease as a percentage of freehold vacant
@@ -731,6 +754,87 @@ function relativity(n){
    sizes. Applied on top of the condition factor below. */
 const BED_FACTOR = {2:1.00, 3:1.18, 4:1.35};
 
+/* =======================================================================
+   RENT BENCHMARKS
+   Official figures: Office for National Statistics, Price Index of Private
+   Rents, borough average monthly rent by number of bedrooms, September 2026
+   (published 21 October 2026). Columns: one, two, three, four-or-more
+   bedrooms. This is the average across ALL private tenancies in the borough,
+   long-standing ones included, so it sits below what a newly advertised
+   flat asks. null = figure not obtained; the lot is then shown without a
+   rent rather than guessed at.
+   ===================================================================== */
+const RENT_AS_AT = "September 2026";
+const RENT_ONS = {
+  "Barking and Dagenham":[1378,1723,1902,2523],
+  "Barnet":[1502,1862,2261,3199],
+  "Bexley":[1231,1529,1870,2430],
+  "Brent":[1578,1937,2277,3058],
+  "Croydon":[1267,1577,1864,2674],
+  "Ealing":[1642,2049,2427,3316],
+  "Enfield":[1426,1770,2106,2817],
+  "Greenwich":[1564,1935,2247,3006],
+  "Haringey":[1643,2040,2363,3196],
+  "Harrow":[1395,1718,2069,2795],
+  "Havering":[1218,1544,1851,2499],
+  "Hillingdon":[1260,1598,1929,2654],
+  "Lewisham":[1459,1793,2062,2719],
+  "Merton":[1645,2032,2418,3281],
+  "Redbridge":[1373,1689,1992,2724],
+  "Sutton":[1248,1567,1916,2513],
+  "Tower Hamlets":[1998,2427,2760,null],
+  "Wandsworth":[1943,2469,2818,3828]
+};
+/* Second reference, shown for context only and never used in the yield:
+   median ASKING rent of homes advertised in the borough, two-bedroom and
+   three-bedroom, from the listings site Roost, October 2026. One site's
+   snapshot, not an official statistic. */
+const RENT_ASK_AS_AT = "October 2026";
+const RENT_ASK = {
+  "Barking and Dagenham":[1900,2295], "Barnet":[2000,2600], "Bexley":[1700,2200],
+  "Brent":[2350,3000], "Croydon":[1800,2400], "Ealing":[2300,2850],
+  "Enfield":[1900,2400], "Greenwich":[2250,2750], "Haringey":[2250,2700],
+  "Harrow":[1945,2423], "Havering":[1800,2300], "Hillingdon":[1999,2450],
+  "Lewisham":[2000,2650], "Merton":[2300,2850], "Redbridge":[1850,2400],
+  "Sutton":[1800,2350], "Tower Hamlets":[2800,3400], "Wandsworth":[2750,3300]
+};
+/* Lots that are more than one self-contained flat: list the bedroom count
+   of each flat, and the rent is the sum. Keyed by lot number. */
+const RENT_UNITS = { "19":[2,2] };
+
+/* Likely rent and yield for a lot. Independent of the lease model except
+   for the cost it is measured against, so it still works where the lease
+   term is undisclosed. Returns null where no benchmark exists. */
+function rentOf(p, M, m){
+  const t = RENT_ONS[LOT_BORO[p.lot]];
+  if(!t) return null;
+  const units = RENT_UNITS[p.lot] || [p.beds];
+  let bench = 0;
+  for(const b of units){
+    const v = t[Math.min(Math.max(b,1),4)-1];
+    if(v==null) return null;
+    bench += v;
+  }
+  const monthly = bench * (M.rentAdj/100);
+  const annual  = monthly*12;
+  // cost base: the model's all-in cost where there is one, otherwise
+  // the purchase cost alone (lease term undisclosed, so no extension priced)
+  let cost, basis;
+  if(m){ cost = m.allIn; basis = m.extend ? "all-in cost, lease extended" : "all-in cost, lease not extended"; }
+  else {
+    const hammer = p.priceN*(1+M.hammer/100);
+    cost = hammer + M.auctionFee + hammer*(M.costs/100);
+    basis = "purchase cost only";
+  }
+  const net = annual*(1-M.rentCosts/100);
+  const a = RENT_ASK[LOT_BORO[p.lot]];
+  const ask = (a && units.every(b=>b===2||b===3))
+    ? units.reduce((s,b)=>s+a[b-2],0) : null;
+  return {bench, monthly, annual, cost, basis, units, ask,
+          gross: cost>0 ? annual/cost*100 : 0,
+          net:   cost>0 ? net/cost*100 : 0};
+}
+
 /* Default assumptions. Every one of these is exposed in the interface. */
 const MODEL_DEFAULTS = {
   hammer:15,      // % over guide the lot actually sells for
@@ -742,7 +846,10 @@ const MODEL_DEFAULTS = {
   def:5.0,        // deferment rate, % — 5% for flats per Cadogan v Sportelli
   costs:8,        // stamp duty + legal + survey, % of price. SET THIS YOURSELF
   extCosts:5000,  // lease extension: valuation, and both sides' legal, £
-  auctionFee:1800 // buyer's fee / contract documentation charge, £
+  auctionFee:1800,// buyer's fee / contract documentation charge, £
+  rentAdj:100,    // likely rent as % of the official borough average
+  rentCosts:25    // service charge, ground rent, letting, repairs and empty
+                  // periods, % of rent. PLACEHOLDER — set from the legal pack
 };
 
 function fhvpOf(p, M){
@@ -851,12 +958,23 @@ const DEFAULTS = {
   lMin:0, lMax:130, lNd:false,
   walk:40, modes:[],
   beds:[2,3,4], maxPrice:300000,
-  houses:["AHL","BM","SAV"], sort:"lease", showStn:false, showTube:false,
+  houses:Object.keys(HOUSES), sort:"lease", showStn:false, showTube:false,
   tab:"map"
 };
 /* DEFAULTS is plain JSON data, so this clone is exact and works everywhere. */
 const clone = o => JSON.parse(JSON.stringify(o));
 let S = Object.assign(clone(DEFAULTS), load("lam.filters.v2")||{});
+/* A saved filter only lists the auction houses that existed when it was
+   saved. Switch on any house added since, and drop any that has gone, so a
+   weekly refresh that adds a catalogue is never silently hidden. */
+(function(){
+  const all = Object.keys(HOUSES);
+  const known = Array.isArray(S.knownHouses) ? S.knownHouses : ["AHL","BM","SAV"];
+  if(!Array.isArray(S.houses)) S.houses = all.slice();
+  all.forEach(k=>{ if(!known.includes(k) && !S.houses.includes(k)) S.houses.push(k); });
+  S.houses = S.houses.filter(k=>all.includes(k));
+  S.knownHouses = all.slice();
+})();
 let M = Object.assign(clone(MODEL_DEFAULTS), load("lam.model.v1")||{});
 let sel = null;
 
@@ -945,7 +1063,12 @@ const M_CTRL=[
  {k:"extCosts", lab:"Lease extension costs", min:0, max:15000, step:500, fmt:v=>"£"+v.toLocaleString(),
   hint:"Valuation plus both sides' legal fees."},
  {k:"auctionFee", lab:"Auction buyer's fee", min:0, max:4000, step:100, fmt:v=>"£"+v.toLocaleString(),
-  hint:"Buyer's fee or contract documentation charge, on top of the hammer price."}
+  hint:"Buyer's fee or contract documentation charge, on top of the hammer price."},
+ {s:"Rent and yield"},
+ {k:"rentAdj", lab:"Rent vs borough average", min:60, max:140, step:1, fmt:v=>v+"%",
+  hint:"100% is the official average for the borough and bedroom count across all tenancies. Newly advertised flats usually ask more; tired auction stock usually achieves less. Replace with a letting agent's figure for the actual flat."},
+ {k:"rentCosts", lab:"Running costs and empty periods", min:0, max:60, step:1, fmt:v=>v+"% of rent",
+  hint:"Placeholder only. Covers service charge, ground rent, letting fees, repairs and time empty. Service charges on these blocks vary widely and are in the legal pack — set this before relying on the net yield. Tax and finance costs are not included."}
 ];
 
 $("mBody").innerHTML = M_CTRL.map(c=> c.s
@@ -1031,7 +1154,7 @@ function render(){
     const inp=$("m_"+c.k); if(inp) inp.value=M[c.k];
     const out=document.querySelector(`[data-mval="${c.k}"]`); if(out) out.textContent=c.fmt(M[c.k]);
   });
-  P.forEach(p=>{ p.m = model(p, M); });
+  P.forEach(p=>{ p.m = model(p, M); p.r = rentOf(p, M, p.m); });
 
   // --- stats ---
   $("sCount").textContent = vis.length;
@@ -1047,6 +1170,8 @@ function render(){
   const mgEl=$("sMargin");
   mgEl.textContent = mm!==null ? (mm>0?"+":"")+mm.toFixed(0)+"%" : "—";
   mgEl.className = "n " + (mm===null ? "" : marginClass(mm));
+  const myld = med(vis.filter(p=>p.r).map(p=>p.r.gross));
+  $("sYield").textContent = myld!==null ? myld.toFixed(1)+"%" : "—";
 
   // --- station leader lines ---
   $("gStn").innerHTML = !S.showStn ? "" : vis.map(p=>{
@@ -1103,6 +1228,7 @@ function render(){
           ? `<div class="mgn ${marginClass(p.m.margin)}">${p.m.margin>0?"+":""}${p.m.margin.toFixed(0)}% margin</div>
              <div class="allin">all-in ${fmtGBP(p.m.allIn)}</div>`
           : `<div class="mgn mg-nd">not ranked</div>`}
+        ${p.r ? `<div class="yld">${fmtGBP(p.r.monthly)}/mo &middot; ${p.r.gross.toFixed(1)}% gross</div>` : ""}
       </div>
     </div>`;
   }).join("") : `<div class="empty">No lots match these filters.</div>`;
@@ -1126,6 +1252,7 @@ function cmp(a,b){
   switch(S.sort){
     // unranked lots (undisclosed lease) always sink to the bottom
     case "margin": return (b.m?b.m.margin:-1e9)-(a.m?a.m.margin:-1e9);
+    case "yield":  return (b.r?b.r.gross:-1e9)-(a.r?a.r.gross:-1e9);
     case "allin":  return (a.m?a.m.allIn:1e12)-(b.m?b.m.allIn:1e12);
     case "lease":  return (a.yrs??big)-(b.yrs??big);
     case "leaseD": return (b.yrs??-1)-(a.yrs??-1);
@@ -1214,6 +1341,42 @@ function valuationBlock(p){
   </div>`;
 }
 
+/* Likely rent and yield, with the workings and the limits spelled out. */
+function rentBlock(p){
+  const r=p.r, boro=LOT_BORO[p.lot];
+  if(!r) return `<div class="sect">
+      <div class="sectT">Likely rent and yield</div>
+      <div class="verdict">No rent shown. There is no official rent figure on this page
+      for ${boro||"this borough"} at this bedroom count.</div>
+    </div>`;
+  const row=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`;
+  const multi = r.units.length>1;
+  const size = multi ? `${r.units.length} flats (${r.units.join(" + ")} bedrooms)`
+                     : `${Math.min(p.beds,4)}${p.beds>=4?" or more":""} bedrooms`;
+  return `<div class="sect">
+    <div class="sectT">Likely rent and yield</div>
+    <div class="headline">
+      <span class="v">${r.gross.toFixed(1)}%</span>
+      <span class="k">gross yield &middot; ${fmtGBP(r.monthly)} a month</span>
+    </div>
+    <dl class="kv work">
+      ${row(`${boro} average, ${size}`, fmtGBP(r.bench)+" a month")}
+      ${M.rentAdj!==100 ? row(`Your adjustment, ${M.rentAdj}%`, fmtGBP(r.monthly)+" a month") : ""}
+      ${row("Rent a year", fmtGBP(r.annual))}
+      ${row(`Measured against ${r.basis}`, fmtGBP(r.cost))}
+      ${row("<strong>Gross yield</strong>", `<strong>${r.gross.toFixed(1)}%</strong>`)}
+      ${row(`Net of ${M.rentCosts}% running costs`, r.net.toFixed(1)+"%")}
+      ${r.ask!==null ? row(`Asking rents advertised in ${boro}`, fmtGBP(r.ask)+" a month") : ""}
+    </dl>
+    <div class="rentNote">Rent is the Office for National Statistics average for
+    ${boro} at this size, ${RENT_AS_AT} &mdash; every private tenancy in the borough,
+    not flats near this address, so treat it as a benchmark and not a comparable.
+    ${r.ask!==null ? `The asking figure is the median of homes advertised in the borough on one listings site (Roost, ${RENT_ASK_AS_AT}); it is context only and is not used in the yield. ` : ""}
+    ${p.yrs!==null && p.yrs<70 && p.m && !p.m.extend ? "The model does not extend this lease, so the yield is on a wasting asset. " : ""}
+    The ${M.rentCosts}% running-cost figure is a placeholder; tax and finance costs are excluded.</div>
+  </div>`;
+}
+
 function renderDetail(){
   const p=P.find(x=>x.i===sel);
   if(!p || !visible().some(v=>v.i===sel)){
@@ -1248,6 +1411,7 @@ function renderDetail(){
       <div><dt>Postcode</dt><dd>${p.pc}</dd></div>
     </dl>
     ${valuationBlock(p)}
+    ${rentBlock(p)}
     <div class="sect">
       <div class="sectT">Transport</div>
       ${p.stns.map(s=>`
@@ -1546,8 +1710,50 @@ setTab(S.tab||"map");
 /* Exposed so the arithmetic can be checked from the console, and so the
    build's test suite can exercise the model directly:
      __model.model(__model.P.find(p=>p.lot==="14"), __model.assumptions())  */
+/* "Check for new data" button.
+
+   The auction catalogues are re-read once a week by a scheduled task, which
+   republishes this page. This button cannot re-read the auction sites itself
+   (a static page has no server to do that from); what it does is fetch the
+   newest published copy of the page, bypassing every cache, and reload if
+   that copy carries a later data date than the one on screen. */
+async function checkForNewData(){
+  const btn=$("refreshBtn"), msg=$("refreshMsg"), lab=$("refreshLab");
+  if(!btn || btn.disabled) return;
+  btn.disabled=true; btn.classList.add("busy"); lab.textContent="Checking…"; msg.textContent="";
+  const done = t => { btn.disabled=false; btn.classList.remove("busy");
+                      lab.textContent="Check for new data"; msg.textContent=t; };
+  try{
+    const url = location.href.split("#")[0];
+    const res = await fetch(url + (url.includes("?")?"&":"?") + "_=" + Date.now(), {cache:"no-store"});
+    if(!res.ok) throw new Error("HTTP "+res.status);
+    const html = await res.text();
+    const mt = html.match(/const AS_AT = "([^"]+)"/);
+    if(!mt) throw new Error("no data date in the fetched page");
+    if(mt[1] !== AS_AT){
+      msg.textContent = "Newer data found ("+mt[1]+"). Loading…";
+      try{
+        if("serviceWorker" in navigator){
+          const reg = await navigator.serviceWorker.getRegistration();
+          if(reg) await reg.update();
+        }
+      }catch(_){}
+      location.reload();
+      return;
+    }
+    done("Up to date. This is the latest published data ("+AS_AT+"). The catalogues are re-read every Monday morning.");
+  }catch(e){
+    // Could not compare (offline, or this host blocks the page fetching
+    // itself). A plain reload is the next best thing when online.
+    if(navigator.onLine===false){ done("You are offline. Showing saved data from "+AS_AT+"."); return; }
+    msg.textContent="Reloading to pick up the latest copy…";
+    location.reload();
+  }
+}
+if($("refreshBtn")) $("refreshBtn").addEventListener("click", checkForNewData);
+
 window.__model = {
-  P, model, relativity, fhvpOf, districtRatio,
+  P, model, relativity, fhvpOf, districtRatio, rentOf, RENT_ONS, RENT_ASK, RENT_UNITS,
   assumptions: ()=>M,
   MODEL_DEFAULTS, BORO_FLAT, BORO_ALL, LOT_BORO, LOT_DIST, DIST_MEDIAN,
   REL_ANCHORS, BED_FACTOR
