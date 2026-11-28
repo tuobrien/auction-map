@@ -28,8 +28,15 @@ Keep `const AS_AT = "…";` in exactly that form — the "Check for new data" bu
 - External pages (auction sites, postcodes.io, Transport for London) are not reachable from the cloud shell; use a fetch or browser tool.
 
 ## Open items (28 November 2026)
-1. Auction House London (25 Nov) and Savills (24–25 Nov) sales have passed — lots need clearing at the next refresh.
-2. No `DIST_MEDIAN` entry for: RM2, IG11, SE13, CR4, HA7, N15, IG6, HA0, DA6, UB6, SM5, SE3, E14, SW17, SW16, HA5, N21.
+1. Six catalogues are now carried: McHugh (2 Dec), Savills (8–9 Dec), Auction House London (9–10 Dec),
+   Barnard Marcus (15 Dec), Allsop and Strettons (both 17 Dec). Clear each after its sale date.
+2. Every district in `LOT_DIST` has a `DIST_MEDIAN` entry. Entries SE20–W3 are from earlier refreshes; BR6 onwards
+   were read from movegrid on 28 November 2026, so the vintages differ until the next monthly benchmark refresh.
 3. Rent is a borough average (Office for National Statistics), not street-level comparables.
-4. Lot numbers collide across auction houses (worked around with "S9"); keying by house + lot would be cleaner.
+4. Lot numbers collide across auction houses (worked around with prefixes: S20, A63, A65, ST42, ST66); keying by
+   house + lot would be cleaner. Saved per-lot value overrides are keyed the same way and can carry over to a new lot.
 5. Older test files from the 7 November build are not in the repository and were tied to that data.
+6. Not included, for the owner to decide: share-of-freehold flats, lots with no published guide price, and lots
+   described only as "two rooms". Barnard Marcus lot 191 has a contradictory lease on its page (shown as undisclosed).
+7. Reading the sources needs the "auction-map" cloud environment (auction sites, postcodes.io, Transport for London,
+   Office for National Statistics, movegrid, Roost). Barnard Marcus, Allsop and Strettons need a headless browser.

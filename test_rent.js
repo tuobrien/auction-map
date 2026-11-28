@@ -55,7 +55,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   ({w,errors}=boot({'lam.filters.v2':{houses:['AHL','BM','SAV'],sort:'lease'}})); await wait(300);
   const n2=w.document.querySelectorAll('.row[data-i]').length;
   check('old saved filter no longer hides new auction houses',n2===w.__model.P.length,n2+' rows');
-  ({w,errors}=boot({'lam.filters.v2':{houses:['AHL'],knownHouses:Object.keys({AHL:1,BM:1,SAV:1,MCH:1}),sort:'lease'}})); await wait(300);
+  ({w,errors}=boot({'lam.filters.v2':{houses:['AHL'],knownHouses:[...new Set(w.__model.P.map(p=>p.house))],sort:'lease'}})); await wait(300);
   check('a deliberate house filter is respected',w.document.querySelectorAll('.row[data-i]').length===w.__model.P.filter(p=>p.house==='AHL').length);
 
   // ---- 3. refresh button
