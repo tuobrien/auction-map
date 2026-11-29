@@ -1,0 +1,7 @@
+{
+  "name": "watch-database-prototype-styles",
+  "private": true,
+  "description": "Only needed to rebuild static/app.css after changing Tailwind classes. Render does not run this.",
+  "scripts": { "css": "tailwindcss -i styles/input.css -o static/app.css --minify" },
+  "devDependencies": { "@tailwindcss/cli": "^4", "tailwindcss": "^4" }
+}

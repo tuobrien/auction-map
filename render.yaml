@@ -1,0 +1,19 @@
+# Render blueprint: in Render choose New > Blueprint and pick this repository and branch.
+services:
+  - type: web
+    name: watch-database-prototype
+    runtime: python
+    plan: free
+    rootDir: watch-app
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/config
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: SECRET_KEY          # signs the sign-in cookie
+        generateValue: true
+      - key: STRIPE_SECRET_KEY   # optional: a Stripe TEST key (sk_test_...). Leave empty for simulated payment.
+        sync: false
+      - key: INSURANCE_PROVIDER  # "simulated" until the iTrade connection is written
+        value: simulated

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Global Watch Database — prototype</title>
+<!-- viewport-fit=cover lets the app draw under the iPhone notch and home bar -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<!-- These make "Add to Home Screen" on iPhone open full screen like an app -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Watch Database">
+<link rel="apple-touch-icon" href="/static/icon-180.png">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="bg-ink font-sans text-cream antialiased">
+<div class="mx-auto flex min-h-dvh max-w-md flex-col">
+  <div class="bg-gold/15 px-4 pb-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] text-center text-[11px] font-medium tracking-wide text-gold">
+    Prototype — not the live service. Insurance prices are simulated.
+  </div>
+  <main id="view" class="flex-1 px-5 pb-32 pt-6" aria-live="polite"></main>
+  <nav id="tabs" class="fixed inset-x-0 bottom-0 z-10 hidden border-t border-line bg-ink/90 backdrop-blur-lg">
+    <div class="mx-auto flex max-w-md items-end justify-between px-6 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 text-[11px] font-medium text-mist"></div>
+  </nav>
+</div>
+<div id="toast" class="pointer-events-none fixed inset-x-5 top-16 z-20 mx-auto hidden max-w-md rounded-xl bg-cream px-4 py-3 text-center text-sm font-medium text-ink shadow-xl"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
