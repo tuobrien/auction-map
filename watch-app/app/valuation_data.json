@@ -1,0 +1,20 @@
+{
+  "as_at": "placeholder figures, not dated market data",
+  "warning": "PLACEHOLDER pre-owned price ranges in pounds, typed by hand for the prototype. Not sourced, not verified. Replace with a market-data feed before any customer relies on them.",
+  "watches": [
+    {"brand": "Rolex", "model": "Submariner Date", "reference": "126610LN", "low_gbp": 9500, "high_gbp": 12000},
+    {"brand": "Rolex", "model": "Submariner", "reference": "124060", "low_gbp": 8500, "high_gbp": 10500},
+    {"brand": "Rolex", "model": "GMT-Master II", "reference": "126710BLRO", "low_gbp": 14000, "high_gbp": 18000},
+    {"brand": "Rolex", "model": "Daytona", "reference": "126500LN", "low_gbp": 22000, "high_gbp": 28000},
+    {"brand": "Rolex", "model": "Datejust 41", "reference": "126334", "low_gbp": 8500, "high_gbp": 11500},
+    {"brand": "Rolex", "model": "Explorer", "reference": "124270", "low_gbp": 5500, "high_gbp": 7000},
+    {"brand": "Omega", "model": "Speedmaster Professional", "reference": "310.30.42.50.01.001", "low_gbp": 4200, "high_gbp": 5500},
+    {"brand": "Omega", "model": "Seamaster Diver 300M", "reference": "210.30.42.20.01.001", "low_gbp": 3000, "high_gbp": 4200},
+    {"brand": "Tudor", "model": "Black Bay 58", "reference": "79030N", "low_gbp": 2300, "high_gbp": 3000},
+    {"brand": "Cartier", "model": "Santos", "reference": "WSSA0018", "low_gbp": 4800, "high_gbp": 6200},
+    {"brand": "Audemars Piguet", "model": "Royal Oak", "reference": "15500ST", "low_gbp": 30000, "high_gbp": 38000},
+    {"brand": "Patek Philippe", "model": "Nautilus", "reference": "5711/1A", "low_gbp": 75000, "high_gbp": 100000},
+    {"brand": "TAG Heuer", "model": "Carrera", "reference": "CBN2A1B", "low_gbp": 2800, "high_gbp": 3800},
+    {"brand": "Breitling", "model": "Navitimer", "reference": "AB0138", "low_gbp": 4500, "high_gbp": 6000}
+  ]
+}

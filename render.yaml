@@ -6,7 +6,7 @@ services:
     plan: free
     rootDir: watch-app
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips '*'
     healthCheckPath: /api/config
     envVars:
       - key: PYTHON_VERSION
@@ -17,3 +17,20 @@ services:
         sync: false
       - key: INSURANCE_PROVIDER  # "simulated" until the iTrade connection is written
         value: simulated
+      # Sign-in keys (all optional). Without a provider's keys its button runs in demo mode.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: FACEBOOK_CLIENT_ID
+        sync: false
+      - key: FACEBOOK_CLIENT_SECRET
+        sync: false
+      - key: APPLE_CLIENT_ID       # the "Services ID"
+        sync: false
+      - key: APPLE_TEAM_ID
+        sync: false
+      - key: APPLE_KEY_ID
+        sync: false
+      - key: APPLE_PRIVATE_KEY     # contents of the .p8 file
+        sync: false

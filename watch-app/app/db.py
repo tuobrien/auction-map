@@ -16,7 +16,14 @@ CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY,
     email TEXT UNIQUE NOT NULL,
     username TEXT NOT NULL,
+    password_hash TEXT,             -- empty for people who only use Apple / Google / Facebook
     created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS identities (
+    provider TEXT NOT NULL,         -- apple | google | facebook
+    subject TEXT NOT NULL,          -- that provider's permanent id for the person
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    PRIMARY KEY (provider, subject)
 );
 CREATE TABLE IF NOT EXISTS watches (
     id INTEGER PRIMARY KEY,
@@ -103,6 +110,9 @@ def connect():
 def init() -> None:
     with connect() as con:
         con.executescript(SCHEMA)
+        # A database made by the first prototype has no password column; add it.
+        if "password_hash" not in [c["name"] for c in con.execute("PRAGMA table_info(users)")]:
+            con.execute("ALTER TABLE users ADD COLUMN password_hash TEXT")
         seed(con)
 
 

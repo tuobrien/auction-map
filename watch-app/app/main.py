@@ -16,10 +16,10 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, Field
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import db, payments
+from . import auth, db, payments, social, valuation
 from .insurance import Quote, QuoteRequest, get_provider
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
@@ -37,6 +37,8 @@ app.add_middleware(
     https_only=bool(os.environ.get("RENDER")),   # Render sets RENDER=true and always serves over https
 )
 db.init()
+app.include_router(auth.router)
+app.include_router(social.router)
 
 
 # ---------- helpers ----------
@@ -72,6 +74,7 @@ def watch_view(con, w: dict) -> dict:
         "SELECT id, service_date, note FROM services WHERE watch_id = ? ORDER BY service_date DESC", (wid,))]
     pol = con.execute("SELECT * FROM policies WHERE watch_id = ? ORDER BY id DESC LIMIT 1", (wid,)).fetchone()
     w["policy"] = {**dict(pol), "payload": json.loads(pol["payload"])} if pol else None
+    w["valuation"] = valuation.indicative_value(w["brand"], w["model"], w["reference"])
     return w
 
 
@@ -98,25 +101,6 @@ def complete_order(con, order_id: int, payment_reference: str) -> int:
 
 # ---------- account ----------
 
-class SignIn(BaseModel):
-    email: EmailStr
-    username: str = Field(min_length=2, max_length=40)
-
-
-@app.post("/api/session")
-def sign_in(body: SignIn, request: Request):
-    """PROTOTYPE sign-in: email + username, no password and no email check.
-    Production must verify the email (one-time code or link) before opening an account."""
-    email = body.email.lower()
-    with db.connect() as con:
-        row = con.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
-        if not row:
-            con.execute("INSERT INTO users (email, username) VALUES (?, ?)", (email, body.username.strip()))
-            row = con.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
-    request.session["uid"] = row["id"]
-    return {"email": row["email"], "username": row["username"]}
-
-
 @app.get("/api/me")
 def me(user: dict = Depends(current_user)):
     return {"email": user["email"], "username": user["username"]}
@@ -131,7 +115,8 @@ def logout(request: Request):
 @app.get("/api/config")
 def config():
     return {"brands": BRANDS, "registration_pence": payments.REGISTRATION_PENCE,
-            "stripe": payments.stripe_enabled(), "insurer": get_provider().name}
+            "stripe": payments.stripe_enabled(), "insurer": get_provider().name,
+            "sign_in": social.modes()}
 
 
 # ---------- watches ----------

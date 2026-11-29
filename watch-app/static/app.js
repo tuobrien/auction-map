@@ -69,6 +69,35 @@ async function upload(watchId, kind, file) {
   return api(`/api/watches/${watchId}/photos`, { method: "POST", body: form });
 }
 
+/* Read text from a photo ON THE PHONE (Tesseract, an open-source reader, ~11 MB, fetched only when first used)
+   and return anything that looks like a serial number, most likely first. */
+let ocrLoading = null;
+function loadOcr() {
+  ocrLoading = ocrLoading || new Promise((done, fail) => {
+    const tag = document.createElement("script");
+    tag.src = "/static/ocr/tesseract.min.js";
+    tag.onload = done; tag.onerror = fail;
+    document.head.appendChild(tag);
+  });
+  return ocrLoading;
+}
+function serialCandidates(text) {
+  // A serial: 5 to 20 letters/digits (dashes allowed) containing at least one digit. Longest first.
+  const tokens = text.toUpperCase().match(/[A-Z0-9][A-Z0-9-]{3,18}[A-Z0-9]/g) || [];
+  return [...new Set(tokens.filter((t) => /\d/.test(t)))].sort((a, b) => b.length - a.length).slice(0, 5);
+}
+async function readSerials(file) {
+  await loadOcr();
+  const worker = await Tesseract.createWorker("eng", 1, {
+    workerPath: "/static/ocr/worker.min.js", corePath: "/static/ocr", langPath: "/static/ocr",
+  });
+  try {
+    await worker.setParameters({ tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789- " });
+    const { data } = await worker.recognize(await shrinkPhoto(file, 2000));
+    return serialCandidates(data.text);
+  } finally { await worker.terminate(); }
+}
+
 // ---------- shared pieces of screen ----------
 
 const STATUS = {
@@ -123,30 +152,53 @@ function drawTabs(active) {
 // ---------- screens ----------
 
 const screens = {
-  welcome() {
-    view.innerHTML = `
-      <div class="pt-6 text-center">
-        <div class="mx-auto mb-6 w-fit">${dial("10:10", 96)}</div>
+  welcome(arg, query) {
+    let creating = false;      // false = sign in, true = create account
+    const LOGOS = {
+      apple: '<svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor"><path d="M16.4 12.7c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.9-.8-3.1-.8c-1.6 0-3.1.9-3.9 2.4-1.7 2.9-.4 7.2 1.2 9.5.8 1.2 1.7 2.4 3 2.4 1.2-.1 1.6-.8 3.1-.8s1.8.8 3.1.8c1.3 0 2.1-1.2 2.9-2.3.9-1.3 1.3-2.6 1.3-2.7-.1 0-2.7-1-2.7-4.1zM14.2 5.7c.7-.8 1.1-1.9 1-3-1 0-2.1.6-2.8 1.4-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.5 2.8-1.3z"/></svg>',
+      google: '<svg viewBox="0 0 24 24" class="h-5 w-5"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.5z"/><path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.3 1.1-3.9 1.1-3 0-5.5-2-6.4-4.7H1.8v3C3.7 21 7.5 23.5 12 23.5z"/><path fill="#FBBC05" d="M5.6 14.2a6.9 6.9 0 0 1 0-4.4v-3H1.8a11.5 11.5 0 0 0 0 10.4l3.8-3z"/><path fill="#EA4335" d="M12 5.1c1.7 0 3.2.6 4.4 1.7l3.3-3.3C17.7 1.6 15.1.5 12 .5 7.5.5 3.7 3 1.8 6.8l3.8 3c.9-2.7 3.4-4.7 6.4-4.7z"/></svg>',
+      facebook: '<svg viewBox="0 0 24 24" class="h-5 w-5" fill="#1877F2"><path d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.3l-.5 3.5h-2.8v8.4A12 12 0 0 0 24 12z"/></svg>',
+    };
+    const providers = Object.entries(config.sign_in).filter(([, mode]) => mode !== "off");
+    const draw = () => {
+      view.innerHTML = `
+      <div class="pt-2 text-center">
+        <div class="mx-auto mb-4 w-fit">${dial("10:10", 72)}</div>
         <p class="text-xs font-semibold uppercase tracking-[0.3em] text-gold">Global Watch Database</p>
         <h1 class="mt-3 font-display text-4xl leading-tight">Every watch deserves a record.</h1>
-        <p class="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-mist">Register your watch privately, report it lost or stolen in seconds, and insure it in the same step.</p>
       </div>
-      <form id="signin" class="card mt-8 space-y-4">
-        <div><label class="label" for="email">Email</label>
-          <input class="field" id="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com"></div>
-        <div><label class="label" for="username">Username</label>
-          <input class="field" id="username" autocomplete="username" required minlength="2" maxlength="40" placeholder="Choose a username"></div>
-        <button class="btn-gold">Continue</button>
-        <p class="text-center text-xs text-mist">Only an email and username. No home address, ever.</p>
-      </form>
+      <div class="card mt-6">
+        <div class="space-y-2.5">${providers.map(([id, mode]) => `
+          <a href="/api/auth/${id}/start" class="btn-ghost relative gap-3 bg-cream !text-ink">${LOGOS[id]}Continue with ${id[0].toUpperCase() + id.slice(1)}
+            ${mode === "demo" ? '<span class="absolute -top-2 right-3 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ink">demo</span>' : ""}</a>`).join("")}</div>
+        <div class="my-5 flex items-center gap-3 text-xs uppercase tracking-widest text-mist"><div class="h-px flex-1 bg-line"></div>or with email<div class="h-px flex-1 bg-line"></div></div>
+        <form id="signin" class="space-y-4">
+          <div><label class="label" for="email">Email</label>
+            <input class="field" id="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com"></div>
+          ${creating ? `<div><label class="label" for="username">Username</label>
+            <input class="field" id="username" autocomplete="username" required minlength="2" maxlength="40" placeholder="Shown instead of your name"></div>` : ""}
+          <div><label class="label" for="password">Password</label>
+            <input class="field" id="password" type="password" autocomplete="${creating ? "new-password" : "current-password"}" required minlength="${creating ? 8 : 1}" placeholder="${creating ? "At least 8 characters" : "Your password"}"></div>
+          <button class="btn-gold">${creating ? "Create account" : "Sign in"}</button>
+        </form>
+        <button id="swap" class="mt-4 w-full text-center text-sm text-gold">${creating ? "I already have an account" : "New here? Create an account"}</button>
+      </div>
+      <p class="mt-3 text-center text-xs text-mist">No home address, ever. Your details are never shown to anyone checking a watch.</p>
       <a href="#/check" class="btn-ghost mt-4">Buying a watch? Check a serial number</a>`;
-    document.getElementById("signin").onsubmit = (e) => {
-      e.preventDefault();
-      busy(e.submitter, async () => {
-        me = await api("/api/session", { json: { email: email.value, username: username.value } });
-        location.hash = "#/collection";
-      });
+      document.getElementById("swap").onclick = () => { creating = !creating; draw(); };
+      document.getElementById("signin").onsubmit = (e) => {
+        e.preventDefault();
+        const f = e.target.elements;
+        busy(e.submitter, async () => {
+          me = creating
+            ? await api("/api/auth/signup", { json: { email: f.email.value, username: f.username.value, password: f.password.value } })
+            : await api("/api/auth/login", { json: { email: f.email.value, password: f.password.value } });
+          location.hash = "#/collection";
+        });
+      };
     };
+    draw();
+    if (query.get("error")) toast(query.get("error"));
   },
 
   async collection() {
@@ -162,8 +214,14 @@ const screens = {
           <div class="mt-1.5 flex flex-wrap gap-1.5">${statusPill(w)}${w.policy ? '<span class="pill bg-gold/15 text-gold">Insured</span>' : ""}</div>
         </div><span class="pr-1 text-mist">›</span></a>`;
     };
-    view.innerHTML = heading("Your collection", `Hello, ${esc(me.username)}`) + (watches.length
-      ? `<div class="mt-6 space-y-3">${watches.map(card).join("")}</div>`
+    const valued = watches.filter((w) => w.registration === "registered" && w.valuation);
+    const total = valued.length ? `<div class="card mt-6 flex items-end justify-between">
+        <div><p class="text-xs font-semibold uppercase tracking-widest text-mist">Collection, indicative</p>
+          <p class="mt-1 font-display text-2xl">${pounds(valued.reduce((t, w) => t + w.valuation.low_gbp, 0))} – ${pounds(valued.reduce((t, w) => t + w.valuation.high_gbp, 0))}</p>
+          <p class="text-xs text-mist">${valued.length} of ${watches.length} ${watches.length === 1 ? "watch" : "watches"} priced</p></div>
+        <span class="pill bg-amber-500/15 text-amber-300">Illustrative</span></div>` : "";
+    view.innerHTML = heading("Your collection", `Hello, ${esc(me.username)}`) + total + (watches.length
+      ? `<div class="mt-4 space-y-3">${watches.map(card).join("")}</div>`
       : `<div class="card mt-8 text-center"><div class="mx-auto mb-4 w-fit opacity-70">${dial("10:10", 72)}</div>
            <p class="font-display text-xl">No watches yet</p>
            <p class="mt-1 text-sm text-mist">Registering takes about two minutes. Have the watch with you.</p>
@@ -234,7 +292,8 @@ const screens = {
       <form id="qf" class="card mt-6 space-y-5">
         <div><label class="label" for="value">What would it cost to replace?</label>
           <div class="relative"><span class="absolute left-4 top-3 text-mist">£</span>
-          <input class="field pl-8" id="value" inputmode="numeric" required pattern="[0-9,]+" value="${w.value_gbp || ""}" placeholder="8,500"></div></div>
+          <input class="field pl-8" id="value" inputmode="numeric" required pattern="[0-9,]+" value="${w.value_gbp || ""}" placeholder="8,500"></div>
+          ${w.valuation ? `<p class="mt-1.5 text-xs text-mist">Our illustrative pre-owned range is ${valueRange(w.valuation)}. A new replacement can cost more. Enter your own figure.</p>` : ""}</div>
         <div><span class="label">Excess — what you pay towards a claim</span>
           <div id="excess" class="flex gap-1 rounded-xl border border-line bg-ink p-1">${[100, 250, 500].map((x) => `<button type="button" data-x="${x}" class="seg ${x === excess ? "seg-on" : ""}">£${x}</button>`).join("")}</div></div>
         <label class="flex items-center justify-between gap-4"><span class="text-sm">I live in the United Kingdom</span><input id="uk" type="checkbox" checked class="h-6 w-6 accent-[#c9a55c]"></label>
@@ -320,6 +379,7 @@ const screens = {
       <dl class="card mt-5 grid grid-cols-2 gap-y-4 text-sm">
         ${[["Serial number", w.serial], ["Model number", w.reference || "—"], ["Year", w.year || "—"], ["Replacement value", w.value_gbp ? pounds(w.value_gbp) : "—"]].map(([k, v]) => `<div><dt class="text-xs uppercase tracking-widest text-mist">${k}</dt><dd class="mt-0.5 font-medium">${esc(v)}</dd></div>`).join("")}
       </dl>
+      ${valuationCard(w.valuation)}
       ${w.policy ? policyCard(w.policy) : `<a href="#/protect/${w.id}" class="card mt-4 flex items-center justify-between border-gold/40"><div><p class="font-medium">Not insured</p><p class="text-sm text-mist">Get a price in under a minute</p></div><span class="text-gold">Get a quote ›</span></a>`}
       <div class="card mt-4">
         <p class="font-medium">Service history</p>
@@ -347,8 +407,29 @@ const screens = {
     view.innerHTML = heading("Before you buy", "Check a serial number", "See whether a watch has been reported lost or stolen. The owner's details are never shown.") + `
       <form id="cf" class="mt-6 flex gap-2"><input class="field font-mono uppercase" id="q" required minlength="3" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Serial number" aria-label="Serial number">
         <button class="btn-gold !w-auto shrink-0">Check</button></form>
-      <p class="mt-2 text-xs text-mist">Try DEMO-STOLEN-1 or DEMO-CLEAR-1.</p><div id="result" class="mt-6"></div>
+      <label class="btn-ghost mt-3 cursor-pointer gap-2"><svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <span id="scanLabel">Scan the number with your camera</span><input id="scanInput" type="file" accept="image/*" capture="environment" class="sr-only"></label>
+      <div id="scanResult" class="mt-3"></div>
+      <p class="mt-2 text-xs text-mist">Scanning reads the photo on your phone; the photo is not uploaded. It works best on printed numbers (warranty card, papers). Fine engraving can be misread, so always compare with the watch. Try DEMO-STOLEN-1 or DEMO-CLEAR-1.</p><div id="result" class="mt-6"></div>
       ${me ? "" : '<a href="#/welcome" class="btn-ghost mt-6">Register your own watch</a>'}`;
+    scanInput.onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const label = document.getElementById("scanLabel"), box = document.getElementById("scanResult");
+      label.textContent = "Reading the photo…";
+      box.innerHTML = "";
+      try {
+        const found = await readSerials(file);
+        box.innerHTML = found.length
+          ? `<p class="text-xs uppercase tracking-widest text-mist">We read — tap the right one, then check it against the watch</p>
+             <div class="mt-2 flex flex-wrap gap-2">${found.map((t) => `<button type="button" data-t="${esc(t)}" class="rounded-lg border border-gold/50 px-3 py-2 font-mono text-sm">${esc(t)}</button>`).join("")}</div>`
+          : `<p class="text-sm text-amber-300">We could not read a number in that photo. Try closer, with more light, or type it in.</p>`;
+        box.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => { q.value = b.dataset.t; q.focus(); }));
+        if (found.length === 1) q.value = found[0];     // filled in, but never searched until the person presses Check
+      } catch { box.innerHTML = `<p class="text-sm text-amber-300">Scanning is not available on this device. Please type the number.</p>`; }
+      label.textContent = "Scan again";
+      e.target.value = "";
+    };
     cf.onsubmit = (e) => {
       e.preventDefault();
       busy(e.submitter, async () => {
@@ -375,6 +456,17 @@ const screens = {
   },
 };
 
+/* Indicative value. The figures are placeholders until a market-data feed is connected, and say so. */
+const valueRange = (v) => `${pounds(v.low_gbp)} – ${pounds(v.high_gbp)}`;
+function valuationCard(v) {
+  if (!v) return `<div class="card mt-4"><p class="text-xs font-semibold uppercase tracking-widest text-mist">Indicative value</p>
+    <p class="mt-2 text-sm text-mist">We do not have a price guide for this model yet. Adding the maker's model number helps us match it.</p></div>`;
+  return `<div class="card mt-4">
+    <div class="flex items-center justify-between"><p class="text-xs font-semibold uppercase tracking-widest text-mist">Indicative value</p><span class="pill bg-amber-500/15 text-amber-300">Illustrative</span></div>
+    <p class="mt-2 font-display text-3xl">${valueRange(v)}</p>
+    <p class="mt-1 text-sm text-mist">Typical pre-owned price range for ${esc(v.matched_to)}, matched on the ${v.matched_on}. Condition, box and papers move the price. Not a valuation for insurance or sale.</p></div>`;
+}
+
 function policyCard(p) {
   return `<div class="card mt-4 border-gold/60">
     <div class="flex items-center justify-between"><p class="text-xs font-semibold uppercase tracking-widest text-gold">Insured</p>${p.payload.simulated ? '<span class="pill bg-amber-500/15 text-amber-300">Simulated policy</span>' : ""}</div>
@@ -387,13 +479,15 @@ function policyCard(p) {
 
 const PUBLIC = ["welcome", "check"];
 async function route() {
-  const [name, arg] = location.hash.replace(/^#\//, "").split("/");
+  const [path, queryText = ""] = location.hash.replace(/^#\//, "").split("?");
+  const [name, arg] = path.split("/");
   let screen = screens[name] ? name : me ? "collection" : "welcome";
   if (!me && !PUBLIC.includes(screen)) screen = "welcome";
+  if (me && screen === "welcome") screen = "collection";
   drawTabs(screen);
   document.getElementById("toast").classList.add("hidden");
   window.scrollTo(0, 0);
-  try { await screens[screen](arg); }
+  try { await screens[screen](arg, new URLSearchParams(queryText)); }
   catch (e) {
     if (e.status === 401) { me = null; location.hash = "#/welcome"; return; }
     view.innerHTML = `<div class="card mt-10 text-center"><p class="font-display text-xl">Something went wrong</p><p class="mt-1 text-sm text-mist">${esc(e.message)}</p><a href="#/collection" class="btn-ghost mt-4">Back</a></div>`;

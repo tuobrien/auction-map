@@ -3,7 +3,8 @@ import os
 import tempfile
 
 os.environ["DATA_DIR"] = tempfile.mkdtemp()
-os.environ.pop("STRIPE_SECRET_KEY", None)
+for key in ("STRIPE_SECRET_KEY", "GOOGLE_CLIENT_ID", "FACEBOOK_CLIENT_ID", "APPLE_CLIENT_ID"):
+    os.environ.pop(key, None)
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -14,7 +15,8 @@ PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 64
 
 def signed_in(email="owner@example.com"):
     c = TestClient(app)
-    assert c.post("/api/session", json={"email": email, "username": "owner"}).status_code == 200
+    r = c.post("/api/auth/signup", json={"email": email, "username": "owner", "password": "correct horse"})
+    assert r.status_code == 200, r.text
     return c
 
 
@@ -93,3 +95,56 @@ def test_rejects_wrong_file_type():
     w = new_watch(c, "FILE1")
     r = c.post(f"/api/watches/{w['id']}/photos", data={"kind": "photo"}, files={"file": ("x.exe", b"MZ", "application/octet-stream")})
     assert r.status_code == 400
+
+
+def test_password_sign_in():
+    signed_in("pw@example.com")
+    c = TestClient(app)
+    assert c.post("/api/auth/login", json={"email": "pw@example.com", "password": "wrong"}).status_code == 401
+    assert c.post("/api/auth/login", json={"email": "nobody@example.com", "password": "x"}).status_code == 401
+    assert c.post("/api/auth/login", json={"email": "PW@example.com", "password": "correct horse"}).status_code == 200
+    assert c.get("/api/me").json()["email"] == "pw@example.com"
+    # the same email cannot sign up twice, and short passwords are refused
+    assert c.post("/api/auth/signup", json={"email": "pw@example.com", "username": "x2", "password": "another one"}).status_code == 409
+    assert c.post("/api/auth/signup", json={"email": "s@example.com", "username": "x2", "password": "short"}).status_code == 422
+
+
+def test_password_is_stored_only_as_a_hash():
+    from app import db
+    signed_in("hash@example.com")
+    with db.connect() as con:
+        stored = con.execute("SELECT password_hash FROM users WHERE email = 'hash@example.com'").fetchone()[0]
+    assert stored.startswith("scrypt$") and "correct horse" not in stored
+
+
+def test_social_buttons_run_in_demo_mode_without_keys():
+    c = TestClient(app)
+    assert c.get("/api/config").json()["sign_in"] == {"apple": "demo", "google": "demo", "facebook": "demo"}
+    r = c.get("/api/auth/google/start", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/#/collection"
+    assert c.get("/api/me").json()["email"] == "demo-google@example.com"
+    assert TestClient(app).get("/api/auth/myspace/start", follow_redirects=False).headers["location"].startswith("/#/welcome?error=")
+
+
+def test_social_account_linking_rules():
+    from app import auth
+    signed_in("link@example.com")
+    # a provider that vouches for the email joins the existing account; coming back later finds it again
+    uid = auth.user_for_social_login("google", "g-1", "Link@example.com", True, "Link")
+    assert auth.user_for_social_login("google", "g-1", "link@example.com", True, None) == uid
+    # one that does not vouch for it is refused rather than handed someone else's account
+    import pytest
+    with pytest.raises(auth.SocialLoginRefused):
+        auth.user_for_social_login("facebook", "f-1", "link@example.com", False, "Mallory")
+    with pytest.raises(auth.SocialLoginRefused):
+        auth.user_for_social_login("facebook", "f-2", None, False, "No Email")
+
+
+def test_indicative_valuation():
+    c = signed_in("value@example.com")
+    r = c.post("/api/watches", json={"brand": "Rolex", "model": "GMT-Master II", "serial": "VAL1", "reference": "126710 blro"})
+    v = r.json()["valuation"]
+    assert v["basis"] == "illustrative" and v["low_gbp"] < v["high_gbp"] and v["matched_on"] == "model number"
+    # an unknown model gets no figure rather than a guess
+    r = c.post("/api/watches", json={"brand": "Rolex", "model": "Something Rare", "serial": "VAL2"})
+    assert r.json()["valuation"] is None

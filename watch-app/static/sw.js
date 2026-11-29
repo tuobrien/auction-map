@@ -1,6 +1,6 @@
 /* Service worker: lets the app install to the home screen and reopen its shell offline.
    Network first, so a new deploy shows up straight away. Private data (/api) is never cached. */
-const CACHE = "gwd-shell-v1";
+const CACHE = "gwd-shell-v2";
 const SHELL = ["/", "/static/app.css", "/static/app.js", "/static/icon-192.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
