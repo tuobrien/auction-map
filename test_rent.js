@@ -63,10 +63,14 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   w.document.getElementById('refreshBtn').click(); await wait(100);
   check('refresh: same data date reports up to date',/Up to date/.test(w.document.getElementById('refreshMsg').textContent),w.document.getElementById('refreshMsg').textContent.slice(0,50));
   check('refresh: button re-enabled',!w.document.getElementById('refreshBtn').disabled);
-  const newer=html.replace(/const AS_AT = "[^"]+"/,'const AS_AT = "30 November 2026"');
+  // Sentinel date: must never equal the page's real AS_AT, or the "newer data"
+  // path cannot be exercised. Previously hardcoded to 30 November 2026, which
+  // the page reached on the 30 November 2026 refresh, making this check fail.
+  const NEWER_DATE='1 January 2099';
+  const newer=html.replace(/const AS_AT = "[^"]+"/,'const AS_AT = "'+NEWER_DATE+'"');
   ({w,errors}=boot(null,async()=>({ok:true,text:async()=>newer}))); await wait(300);
   w.document.getElementById('refreshBtn').click(); await wait(100);
-  check('refresh: newer data date triggers a reload',/Newer data found \(30 November 2026\)/.test(w.document.getElementById('refreshMsg').textContent));
+  check('refresh: newer data date triggers a reload',new RegExp('Newer data found \\('+NEWER_DATE+'\\)').test(w.document.getElementById('refreshMsg').textContent));
   check('no runtime errors in refresh paths',errors.length===0,errors.join(' | '));
 
   console.log(out.join('\n')); const f=out.filter(x=>x.startsWith('FAIL')).length;
