@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>London Short-Lease Auction Map — November 2026</title>
+<title>London Short-Lease Auction Map — December 2026</title>
 <!-- Home-screen app on iOS: full screen, own icon, no browser chrome.
      Safe-area insets are honoured throughout because viewport-fit is cover. -->
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -527,7 +527,7 @@ dl.kv.work dd{font-variant-numeric:tabular-nums;font-weight:500}
    STN: lot -> [ {n:name, d:metres, m:"TON..", l:"Line/Line"} , ... ]
         mode codes: T tube, O overground, N national rail, D DLR, E Elizabeth
    ===================================================================== */
-const AS_AT = "30 November 2026";
+const AS_AT = "1 December 2026";
 
 const HOUSES = {
   MCH:{name:"McHugh & Co",          date:"2 Dec 2026",     order:1,
@@ -576,16 +576,23 @@ const RAW = [
  ["AHL","110","Flat 2, 112 Hallowell Road","Northwood","HA6 1DU",2,250000,"£250,000+",118,51.606227,-0.419224,"flat-2-112-hallowell-road-northwood-middlesex-ha6-1du-379493","125-year lease from 1 December 2019; the listing states approximately 118 years unexpired. Ground-floor flat, vacant. To be offered on 10 December."],
  ["AHL","118","Flat 172 Centrillion Point, 2 Masons Avenue","Croydon","CR0 9WY",2,115000,"£115,000+",106,51.368484,-0.098402,"flat-172-centrillion-point-2-masons-avenue-croydon-surrey-cr0-9wy-370155","125-year lease from 1 March 2008. The unexpired figure is blank on the lot page; 106 years is worked out from the term and start date. Eleventh-floor flat; the page does not say whether it is vacant. To be offered on 10 December."],
  ["AHL","122","Flat 25 Mandeville Court, Finchley Road","Hampstead","NW3 6HB",2,250000,"£250,000+",50,51.551562,-0.185473,"flat-25-mandeville-court-finchley-road-hampstead-london-nw3-6hb-379431","99-year lease from 25 December 1977; the listing states approximately 50 years unexpired. Sixth-floor flat needing refurbishment. To be offered on 10 December."],
- ["AHL","A23","Flat A, 61 Westbere Road","Willesden","NW2 3SP",2,300000,"£300,000+",110,51.55199,-0.203962,"flat-a-61-westbere-road-willesden-london-nw2-3sp-379910","This is Auction House London lot 23. It is shown as A23 here only because Strettons also has a lot 23 and the page keys its data by lot number. 125-year lease from 1 January 2012; the listing states approximately 110 years unexpired. Ground-floor two-bedroom flat, vacant. The guide is £300,000, right at the top of the page’s price limit. The address is given as Willesden but the postcode sits in Camden, so Camden benchmarks are used. New to the page this week."],
+ ["AHL","A23","Flat A, 61 Westbere Road","Willesden","NW2 3SP",2,300000,"£300,000+",110,51.55199,-0.203962,"flat-a-61-westbere-road-willesden-london-nw2-3sp-379910","This is Auction House London lot 23. It is shown as A23 here only because Strettons also has a lot 23 and the page keys its data by lot number. 125-year lease from 1 January 2012; the listing states approximately 110 years unexpired. The lot page gives the tenure as “Share of Freehold”, so the flat is sold with a share in the freehold as well as this lease; the lease-extension workings on this page assume an ordinary leasehold and may not apply. Ground-floor two-bedroom flat, vacant. The guide is £300,000, right at the top of the page’s price limit. The address is given as Willesden but the postcode sits in Camden, so Camden benchmarks are used. Added on the 30 November refresh."],
  ["BM","15","54A Oakfield Road","Croydon","CR0 2UB",2,139000,"£139,000",125,51.381765,-0.10054,"745135","The listing says it is to be sold on a new 125-year lease from completion. First-floor two-bedroom flat, vacant."],
  ["BM","25","Flat C, 24 Chichele Road","Cricklewood","NW2 3DA",2,215000,"£215,000",125,51.555935,-0.216126,"743922","The listing says it is to be sold on a new lease for a term of 125 years at a peppercorn ground rent. Second-floor two-bedroom flat needing updating, vacant."],
  ["BM","28","10 Hallings Wharf Studios, 1 Channelsea Road","Stratford","E15 2SX",2,250000,"£250,000",null,51.536087,-0.001331,"745011","The lease term is not published: the lot page says only “held on a lease”, with lease information awaited and the years-remaining field reading “please contact auction centre”. First-floor two-bedroom flat."],
- ["BM","37","118b Lodge Road","Croydon","CR0 2PF",3,150000,"£150,000",73,51.388829,-0.10637,"741523","125-year lease from 25 March 1975, so it runs to March 2100 and leaves about 73 years at the auction date; the lot page's years-remaining field now reads 74. On the 30 November refresh the lot page's lot-number field displayed as TBC, so confirm with the auctioneer that it is still being offered as lot 37. First-floor three-bedroom flat. Auction House London is offering the flat above, 118C, on 9 December."],
+ ["BM","37","118b Lodge Road","Croydon","CR0 2PF",3,150000,"£150,000",73,51.388829,-0.10637,"741523","125-year lease from 25 March 1975, so it runs to March 2100 and leaves about 73 years at the auction date; the lot page's years-remaining field reads 73, while its heading says 74. First-floor three-bedroom flat. Auction House London is offering the flat above, 118C, on 9 December."],
  ["BM","41","9 Futura House, 169 Grange Road","Bermondsey","SE1 3BN",2,295000,"£295,000",103,51.495749,-0.077955,"744642","125-year lease from 25 March 2005; the lot page states 103 years remaining as at the auction date. Second-floor two-bedroom flat. The listing notes that no communal door fob will be provided."],
  ["BM","42","Flat 6 Platinum Apartments, 69 Lower Road","Kenley","CR8 5FF",2,166000,"£166,000",116,51.327929,-0.106353,"744705","125-year lease from 1 January 2018 at a ground rent of £350 per annum; the lot page states 116 years remaining as at the auction date. Ground-floor two-bedroom flat with allocated parking."],
  ["BM","43","Flat 60 Lovelace House, 96-122 Uxbridge Road","West Ealing","W13 8RB",2,275000,"£275,000",103,51.511625,-0.316318,"742651","125-year lease from 15 March 2005; the lot page states 103 years remaining as at the auction date. Fourth-floor two-bedroom flat."],
- ["BM","191","113 Everton Drive","Stanmore","HA7 1EB",2,90000,"£90,000",null,51.594879,-0.289779,"745811","Lease length shown as not disclosed because the lot page contradicts itself: it says a 99-year lease from 25 March 1955, which would leave about 27 years, but its years-remaining field says 67 years. Confirm in the legal pack. First-floor two-bedroom flat with a private rear garden, vacant. This flat was in Auction House London's 25 November sale at a guide of £100,000+."],
  ["BM","192","57c Brownlow Road","Brent","NW10 9QS",2,270000,"£270,000",101,51.543575,-0.251741,"745798","125-year lease from 25 December 2002; the lot page states 101 years remaining as at the auction date. Split-level two-bedroom flat on the first and second floors, vacant."],
+ ["BM","198","119 White Lodge Close","Isleworth","TW7 6TR",2,255000,"£255,000",100,51.471706,-0.326298,"741761","125-year lease from 1 January 2002; the lot page states 100 years remaining as at the auction date. Ground-floor two-bedroom flat with allocated parking. New to the page on the 30 November refresh."],
+ ["BM","204","80 Conistone Way","Islington","N7 9DE",2,280000,"£280,000",114,51.543338,-0.120599,"743489","125-year lease from 24 June 2016; the lot page states 114 years remaining as at the auction date. First-floor two-bedroom flat. New to the page on the 30 November refresh."],
+ ["BM","206","9 Lincoln Court, Buckingham Road","Hampton","TW12 3JZ",2,155000,"£155,000",null,51.43103,-0.38048,"743466","The lease term is not published: the lot page describes the flat as long leasehold but says only “held on a lease”, with the years-remaining field reading “please contact auction centre”. Second-floor two-bedroom flat. New to the page on the 30 November refresh."],
+ ["BM","207","3 Brownfield Street","Poplar","E14 6ND",3,300000,"£300,000",81,51.513016,-0.011104,"743114","126-year lease from 29 September 1982; the lot page's years-remaining field states 81 years as at the auction date, while its heading says 82. Either way it is only just above the 80-year line. Three-bedroom maisonette on the ground and first floors. The guide is £300,000, right at the top of the page’s price limit. New to the page on the 30 November refresh."],
+ ["BM","210","116 Bouvier Road","Enfield","EN3 5SQ",2,165000,"£165,000",87,51.667392,-0.044827,"744677","120-year lease from 31 January 1994 at a ground rent of £10 per annum; the lot page's years-remaining field states 87 years as at the auction date, while its heading says 88. Split-level two-bedroom flat on the second and third floors. New to the page on the 30 November refresh."],
+ ["BM","211","12 Henley Lodge, Tennison Road","South Norwood","SE25 5RP",2,110000,"£110,000",32,51.396206,-0.081685,"742409","99-year lease from 25 March 1960; the lot page's years-remaining field states 32 years and 3 months as at the auction date, while its heading says 33. First-floor two-bedroom flat. The listing shows an energy performance rating of F. New to the page on the 30 November refresh."],
+ ["BM","212","48A Ashford Road","Cricklewood","NW2 6TT",2,230000,"£230,000",54,51.557038,-0.218319,"742602","99-year lease from 1 January 1982 at a ground rent of £50 per annum; the lot page's years-remaining field states 54 years as at the auction date, while its heading says 55. Ground-floor two-bedroom flat with a rear garden. New to the page on the 30 November refresh."],
+ ["BM","243","Flat 17 Brook Court, Spring Place","Barking","IG11 7GH",2,215000,"£215,000",null,51.529839,0.077692,"742172","The lease term is not published: the lot page says only “held on a lease”, with lease information awaited and the years-remaining field reading “please contact auction centre”. Second-floor two-bedroom flat. New to the page on the 30 November refresh."],
  ["ALL","126","Flat 3 Salk House, Green Lanes","Manor House","N4 2ET",2,300000,"£300,000+",87,51.56873,-0.094806,"investment-leasehold-self-contained-ground-floor-flat-in-london/r261217-271","125-year lease running until 11 December 2113; the listing states approximately 87 years unexpired. Ground-floor two-bedroom flat let on an assured periodic tenancy at £21,600 per annum."],
  ["ALL","226","10 Green Court, Green Lane","Edgware","HA8 7PP",3,200000,"£200,000+",57,51.613522,-0.279416,"vacant-leasehold-self-contained-ground-floor-flat-in-edgware/r261217-185","99-year lease from 25 March 1985 at a ground rent of £200 per annum; the listing states approximately 57 years unexpired. Ground-floor three-bedroom flat, vacant."],
  ["ALL","234","Flat 29 Bredgar, Lewisham Park","Lewisham","SE13 6QN",2,160000,"£160,000+",87,51.453494,-0.015478,"vacant-leasehold-self-contained-eighth-floor-flat-in-london/r261217-038","Lease from 17 July 1989 until 9 July 2114; the listing states approximately 87 years remaining. Eighth-floor two-bedroom flat, vacant."],
@@ -639,8 +646,15 @@ const STN = {
  "41"  :[{n:"Bermondsey",d:952,m:"T",l:"Jubilee"},{n:"London Bridge",d:1281,m:"NT",l:"Southeastern, Southern, Thameslink, Jubilee, Northern"}],
  "42"  :[{n:"Kenley",d:431,m:"N",l:"Southern"},{n:"Riddlesdown",d:764,m:"N",l:"Southern, Thameslink"}],
  "43"  :[{n:"West Ealing",d:400,m:"EN",l:"Elizabeth line, Great Western Railway"},{n:"Ealing Broadway",d:1075,m:"ENT",l:"Elizabeth line, Great Western Railway, Central, District"}],
- "191" :[{n:"Queensbury",d:193,m:"T",l:"Jubilee"},{n:"Kingsbury",d:1240,m:"T",l:"Jubilee"}],
  "192" :[{n:"Harlesden",d:878,m:"OT",l:"Lioness, Bakerloo"},{n:"Neasden",d:1225,m:"T",l:"Jubilee"}],
+ "198" :[{n:"Isleworth",d:864,m:"N",l:"South Western Railway"},{n:"Syon Lane",d:1203,m:"N",l:"South Western Railway"}],
+ "204" :[{n:"Caledonian Road & Barnsbury",d:226,m:"O",l:"Mildmay"},{n:"Caledonian Road",d:623,m:"T",l:"Piccadilly"}],
+ "206" :[{n:"Hampton (London)",d:1764,m:"N",l:"South Western Railway"},{n:"Fulwell",d:2143,m:"N",l:"South Western Railway"}],
+ "207" :[{n:"All Saints",d:267,m:"D",l:"DLR"},{n:"Langdon Park",d:326,m:"D",l:"DLR"}],
+ "210" :[{n:"Turkey Street",d:665,m:"ON",l:"Greater Anglia, Weaver"},{n:"Enfield Lock",d:1153,m:"N",l:"Greater Anglia"}],
+ "211" :[{n:"Norwood Junction",d:417,m:"NO",l:"Southeastern, Southern, Thameslink, Windrush"},{n:"Selhurst",d:680,m:"N",l:"Southern"}],
+ "212" :[{n:"Cricklewood",d:402,m:"N",l:"Thameslink"},{n:"Willesden Green",d:908,m:"T",l:"Jubilee, Metropolitan"}],
+ "243" :[{n:"Barking",d:1182,m:"TNO",l:"District, Hammersmith & City, c2c, Suffragette"},{n:"Beckton",d:1953,m:"D",l:"DLR"}],
  "126" :[{n:"Manor House",d:338,m:"T",l:"Piccadilly"},{n:"Finsbury Park",d:944,m:"NT",l:"Great Northern, Thameslink, Piccadilly, Victoria"}],
  "226" :[{n:"Edgware",d:291,m:"T",l:"Northern"},{n:"Canons Park",d:1235,m:"T",l:"Jubilee"}],
  "234" :[{n:"Ladywell",d:457,m:"N",l:"Southeastern"},{n:"Hither Green",d:981,m:"N",l:"Southeastern"}],
@@ -740,7 +754,7 @@ const BORO_ALL = {
 
 /* Median sold price by postcode district, last 12 months (movegrid, from
    Land Registry sales). Entries from SE20 to W3 were read at earlier
-   refreshes; those from BR6 onwards were read on 28 November 2026. A borough average hides enormous variation — N17 is
+   refreshes; those from BR6 onwards were read on 28 November 2026, and TW7, TW12 and EN3 on 30 November 2026. A borough average hides enormous variation — N17 is
    not Crouch End, SE28 is not Blackheath — so each lot is adjusted by how
    its district compares with its borough. */
 const DIST_MEDIAN = {
@@ -753,7 +767,8 @@ const DIST_MEDIAN = {
   "HA5":722500,"HA6":728770,"HA7":590000,"HA8":550000,"IG11":351250,
   "IG2":508500,"N21":650000,"N4":570050,"NW10":555000,"NW3":960000,
   "SE13":430000,"SE16":459000,"SE3":520000,"SW16":465000,"SW6":785000,
-  "TW13":426725,"TW5":510000,"W13":707500
+  "TW13":426725,"TW5":510000,"W13":707500,
+  "TW7":499950,"TW12":635000,"EN3":397000
 };
 
 const LOT_DIST = {
@@ -762,8 +777,9 @@ const LOT_DIST = {
   "40":"CR0","40A":"HA0","58":"IG11","60":"SW15","61":"SW15","A63":"SW15","64":"CR5",
   "A65":"NW4","66":"SW15","71":"IG11","74":"E9","78":"SW15","83":"TW13","87":"N17",
   "110":"HA6","118":"CR0","122":"NW3","15":"CR0","25":"NW2","28":"E15","37":"CR0",
-  "41":"SE1","42":"CR8","43":"W13","191":"HA7","192":"NW10","126":"N4","226":"HA8",
-  "234":"SE13","251":"E14","23":"E12","36":"E17","ST42":"HA8","49":"IG2","ST66":"E13","A23":"NW2"
+  "41":"SE1","42":"CR8","43":"W13","192":"NW10","126":"N4","226":"HA8",
+  "234":"SE13","251":"E14","23":"E12","36":"E17","ST42":"HA8","49":"IG2","ST66":"E13","A23":"NW2",
+  "198":"TW7","204":"N7","206":"TW12","207":"E14","210":"EN3","211":"SE25","212":"NW2","243":"IG11"
 };
 
 /* District medians are all-property-type, so a district full of terraced
@@ -789,10 +805,12 @@ const LOT_BORO = {
   "74":"Hackney","78":"Wandsworth","83":"Hounslow","87":"Haringey",
   "110":"Hillingdon","118":"Croydon","122":"Camden","15":"Croydon",
   "25":"Brent","28":"Newham","37":"Croydon","41":"Southwark",
-  "42":"Croydon","43":"Ealing","191":"Harrow","192":"Brent",
+  "42":"Croydon","43":"Ealing","192":"Brent",
   "126":"Hackney","226":"Barnet","234":"Lewisham","251":"Tower Hamlets",
   "23":"Newham","36":"Waltham Forest","ST42":"Barnet","49":"Redbridge",
-  "ST66":"Newham","A23":"Camden"
+  "ST66":"Newham","A23":"Camden",
+  "198":"Hounslow","204":"Islington","206":"Richmond upon Thames","207":"Tower Hamlets",
+  "210":"Enfield","211":"Croydon","212":"Brent","243":"Barking and Dagenham"
 };
 
 /* Relativity — the existing short lease as a percentage of freehold vacant
@@ -824,41 +842,46 @@ const BED_FACTOR = {2:1.00, 3:1.18, 4:1.35};
 /* =======================================================================
    RENT BENCHMARKS
    Official figures: Office for National Statistics, Price Index of Private
-   Rents, borough average monthly rent by number of bedrooms, September 2026
-   (published 21 October 2026). Columns: one, two, three, four-or-more
+   Rents, borough average monthly rent by number of bedrooms, October 2026.
+   Columns: one, two, three, four-or-more
    bedrooms. This is the average across ALL private tenancies in the borough,
    long-standing ones included, so it sits below what a newly advertised
    flat asks. null = figure not obtained; the lot is then shown without a
-   rent rather than guessed at.
+   rent rather than guessed at. Every row was re-read from the Office for
+   National Statistics on 1 December 2026, so all boroughs now carry the same
+   month. The Tower Hamlets four-or-more-bedroom figure, previously not
+   obtained, is now published.
    ===================================================================== */
-const RENT_AS_AT = "September 2026";
+const RENT_AS_AT = "October 2026";
 const RENT_ONS = {
-  "Barking and Dagenham":[1378,1723,1902,2523],
-  "Barnet":[1502,1862,2261,3199],
-  "Bexley":[1231,1529,1870,2430],
-  "Brent":[1578,1937,2277,3058],
-  "Bromley":[1318,1649,2002,2943],
-  "Camden":[2063,2634,3071,3986],
-  "Croydon":[1267,1577,1864,2674],
-  "Ealing":[1642,2049,2427,3316],
-  "Enfield":[1426,1770,2106,2817],
-  "Greenwich":[1564,1935,2247,3006],
-  "Hackney":[2007,2498,2856,3686],
-  "Hammersmith and Fulham":[2025,2656,3031,4234],
-  "Haringey":[1643,2040,2363,3196],
-  "Harrow":[1395,1718,2069,2795],
-  "Havering":[1218,1544,1851,2499],
-  "Hillingdon":[1260,1598,1929,2654],
-  "Hounslow":[1589,1956,2254,3093],
-  "Lewisham":[1459,1793,2062,2719],
-  "Merton":[1645,2032,2418,3281],
-  "Newham":[1631,1995,2216,2677],
-  "Redbridge":[1373,1689,1992,2724],
-  "Southwark":[1907,2387,2779,3670],
-  "Sutton":[1248,1567,1916,2513],
-  "Tower Hamlets":[1998,2427,2760,null],
-  "Waltham Forest":[1407,1732,2035,2579],
-  "Wandsworth":[1943,2469,2818,3828]
+  "Barking and Dagenham":[1380,1727,1907,2528],
+  "Barnet":[1506,1868,2270,3212],
+  "Bexley":[1235,1535,1879,2441],
+  "Brent":[1579,1940,2283,3067],
+  "Bromley":[1328,1662,2019,2969],
+  "Camden":[2069,2644,3083,4003],
+  "Croydon":[1273,1585,1876,2691],
+  "Ealing":[1644,2053,2433,3326],
+  "Enfield":[1429,1774,2113,2826],
+  "Greenwich":[1568,1941,2255,3017],
+  "Hackney":[2015,2510,2872,3706],
+  "Hammersmith and Fulham":[2037,2673,3052,4265],
+  "Haringey":[1651,2052,2378,3217],
+  "Harrow":[1395,1720,2075,2802],
+  "Havering":[1221,1548,1858,2508],
+  "Hillingdon":[1270,1611,1948,2678],
+  "Hounslow":[1593,1963,2265,3106],
+  "Islington":[2196,2722,3034,4270],
+  "Lewisham":[1462,1798,2070,2728],
+  "Merton":[1653,2043,2433,3301],
+  "Newham":[1639,2006,2229,2692],
+  "Redbridge":[1381,1699,2006,2742],
+  "Richmond upon Thames":[1755,2254,2725,3969],
+  "Southwark":[1923,2409,2805,3705],
+  "Sutton":[1256,1579,1931,2533],
+  "Tower Hamlets":[2005,2436,2772,3404],
+  "Waltham Forest":[1421,1750,2058,2607],
+  "Wandsworth":[1950,2479,2831,3845]
 };
 /* Second reference, shown for context only and never used in the yield:
    median ASKING rent of homes advertised in the borough, two-bedroom and
@@ -871,8 +894,8 @@ const RENT_ASK = {
   "Croydon":[1800,2400], "Ealing":[2300,2850], "Enfield":[1900,2400],
   "Greenwich":[2250,2750], "Hackney":[2750,3500], "Hammersmith and Fulham":[2900,3750],
   "Haringey":[2250,2700], "Harrow":[1945,2423], "Havering":[1800,2300],
-  "Hillingdon":[1999,2450], "Hounslow":[2300,2698], "Lewisham":[2000,2650],
-  "Merton":[2300,2850], "Newham":[2450,2700], "Redbridge":[1850,2400],
+  "Hillingdon":[1999,2450], "Hounslow":[2300,2698], "Islington":[3245,3703], "Lewisham":[2000,2650],
+  "Merton":[2300,2850], "Newham":[2450,2700], "Redbridge":[1850,2400], "Richmond upon Thames":[2600,3501],
   "Southwark":[2750,3450], "Sutton":[1800,2350], "Tower Hamlets":[2800,3400],
   "Waltham Forest":[2150,2500], "Wandsworth":[2750,3300]
 };
