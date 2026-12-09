@@ -16,7 +16,7 @@
    bump it just to ship new auction data — the network-first document
    handles that on its own.  */
 
-const CACHE = "auction-map-v8";
+const CACHE = "auction-map-v9";
 
 const ASSETS = [
   "./",
